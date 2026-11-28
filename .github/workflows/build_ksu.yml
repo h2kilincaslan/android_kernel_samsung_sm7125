@@ -20,7 +20,7 @@ jobs:
       - name: Download Toolchain (Clang & GCC)
         run: |
           mkdir -p toolchain/clang
-          wget -q https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r522817.tar.gz -O clang.tar.gz
+          wget -q https://github.com/ZyCromerZ/Clang/releases/download/19.0.0git-20240429-release/Clang-19.0.0git-20240429.tar.gz -O clang.tar.gz
           tar -xzf clang.tar.gz -C toolchain/clang
           rm clang.tar.gz
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 toolchain/gcc64
@@ -30,15 +30,22 @@ jobs:
         run: |
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
 
-      - name: Configure Defconfig for A52 4G (a52q)
+      - name: Inspect and Configure Defconfig for A52 4G
         run: |
-          DEFCONFIG="arch/arm64/configs/vendor/a52q_eur_open_defconfig"
-          [ ! -f "$DEFCONFIG" ] && DEFCONFIG="arch/arm64/configs/a52q_defconfig"
-          echo "Kullanilan Defconfig: $DEFCONFIG"
-          echo "CONFIG_KSU=y" >> $DEFCONFIG
-          echo "CONFIG_KSU_KPROBES_HOOK=n" >> $DEFCONFIG
-          echo "CONFIG_KSU_DEBUG=n" >> $DEFCONFIG
-          echo "DEFCONFIG_PATH=$DEFCONFIG" >> $GITHUB_ENV
+          echo "Mevcut a52q defconfig dosyalari:"
+          find arch/arm64/configs -name "*a52q*"
+          
+          # Samsung/LineageOS birlesik defconfig veya ana defconfig secimi
+          if [ -f "arch/arm64/configs/vendor/a52q_eur_open_defconfig" ]; then
+            DEFCONFIG="vendor/a52q_eur_open_defconfig"
+          elif [ -f "arch/arm64/configs/a52q_eur_open_defconfig" ]; then
+            DEFCONFIG="a52q_eur_open_defconfig"
+          else
+            DEFCONFIG="a52q_defconfig"
+          fi
+
+          echo "Secilen DEFCONFIG: $DEFCONFIG"
+          echo "DEFCONFIG_NAME=$DEFCONFIG" >> $GITHUB_ENV
 
       - name: Compile Kernel
         run: |
@@ -47,10 +54,22 @@ jobs:
           export SUBARCH=arm64
           export KBUILD_BUILD_USER="Hakan"
           export KBUILD_BUILD_HOST="GitHub-Actions"
-
-          DEFCONFIG_NAME=${DEFCONFIG_PATH#arch/arm64/configs/}
+          export KCONFIG_VARIANT=eur
+          export KCONFIG_DEBUG=n
+          export DTC_EXT=$(which dtc)
 
           make O=out $DEFCONFIG_NAME
+
+          # Samsung varyant ve KernelSU ayarlarini .config icine zorla
+          ./scripts/config --file out/.config \
+            -e KSU \
+            -d KSU_KPROBES_HOOK \
+            -d KSU_DEBUG \
+            -e COMPAT \
+            -e SEC_DEBUG
+
+          make O=out olddefconfig
+
           make -j$(nproc --all) O=out \
             CC=clang \
             CLANG_TRIPLE=aarch64-linux-gnu- \
