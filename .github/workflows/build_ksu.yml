@@ -1,4 +1,4 @@
-name: Build A52 4G boot.img & Odin boot.tar (KernelSU-Next)
+name: Build A52 4G boot.img & Odin boot.tar (KernelSU-Next No-CFI)
 
 on:
   workflow_dispatch:
@@ -118,14 +118,20 @@ jobs:
 
           make O=out vendor/lineage-a52q_defconfig
 
+          # KernelSU-Next Manual Hook aktif, CFI_CLANG devre disi
           ./scripts/config --file out/.config \
             -e KSU \
             -e KSU_MANUAL_HOOK \
             -d KSU_SYSCALL_TABLE_HOOK \
             -d KSU_KPROBES_HOOK \
-            -d KSU_DEBUG
+            -d KSU_DEBUG \
+            -d CFI_CLANG \
+            -d CFI_PERMISSIVE
 
           make O=out olddefconfig
+
+          # CFI'nin kapandigini logda dogrula
+          grep -E "CONFIG_KSU|CONFIG_CFI" out/.config || true
 
           make -j$(nproc --all) O=out \
             CC=clang \
@@ -141,28 +147,21 @@ jobs:
 
       - name: Repack boot.img & Create Odin boot.tar
         run: |
-          # Orijinal boot.img dosyasini indir
           curl -L "${{ github.event.inputs.boot_img_url }}" -o stock_boot.img
-
-          # Resmi AOSP mkbootimg araclarini cek
           git clone --depth=1 https://android.googlesource.com/platform/system/tools/mkbootimg mkbootimg_tools
 
-          # Orijinal boot.img'yi ac ve birebir ayni parametreleri kaydet
           mkdir -p unpacked
           MKBOOTIMG_ARGS=$(python3 mkbootimg_tools/unpack_bootimg.py --boot_img stock_boot.img --out unpacked --format=mkbootimg)
 
-          # Sadece cekirdek imajini (Image.gz) yenisiyle degistir
           if [ -f out/arch/arm64/boot/Image.gz ]; then
             cp out/arch/arm64/boot/Image.gz unpacked/kernel
           else
             cp out/arch/arm64/boot/Image unpacked/kernel
           fi
 
-          # Orijinal ramdisk, dtb ve cmdline ile yeni boot.img olustur
           mkdir -p release_out
           eval python3 mkbootimg_tools/mkbootimg.py $MKBOOTIMG_ARGS -o release_out/boot.img
 
-          # Odin icin ustar formatinda boot.tar olustur
           cd release_out
           tar -H ustar -cvf boot.tar boot.img
           ls -lh boot.img boot.tar
@@ -170,7 +169,7 @@ jobs:
       - name: Upload boot.img and boot.tar
         uses: actions/upload-artifact@v4
         with:
-          name: A52-4G-KernelSU-Next-Boot
+          name: A52-4G-KernelSU-Next-NoCFI-Boot
           path: |
             release_out/boot.img
             release_out/boot.tar
