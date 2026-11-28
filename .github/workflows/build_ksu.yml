@@ -138,7 +138,25 @@ jobs:
           with open("fs/namespace.c", "w") as f:
               f.write(ns)
 
-          print("Tum SUSFS .rej bloklari basariyla uygulandi!")
+          # 3. 4.14 çekirdeği için syscall_fn_t tanımı
+          sh_path = "drivers/kernelsu/hook/syscall_hook.h"
+          with open(sh_path, "r") as f:
+              sh = f.read()
+          if "typedef long (*syscall_fn_t)" not in sh:
+              anchor = "extern syscall_fn_t *ksu_syscall_table;"
+              assert anchor in sh, "syscall_hook.h anchor bulunamadi"
+              fix = (
+                  "#include <linux/version.h>\n"
+                  "#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)\n"
+                  "#include <linux/ptrace.h>\n"
+                  "typedef long (*syscall_fn_t)(const struct pt_regs *regs);\n"
+                  "#endif\n\n" + anchor
+              )
+              sh = sh.replace(anchor, fix, 1)
+              with open(sh_path, "w") as f:
+                  f.write(sh)
+
+          print("Tum SUSFS .rej bloklari ve 4.14 duzeltmeleri basariyla uygulandi!")
           PYEOF
 
           rm -f fs/namespace.c.rej fs/proc/task_mmu.c.rej
