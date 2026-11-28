@@ -105,7 +105,7 @@ jobs:
           #endif'''
               ns = ns.replace(a2, defs, 1)
 
-          if "bypass_orig_flow:" not in ns:
+          if "bool is_current_zygote_domain = susfs_is_current_zygote_domain();" not in ns:
               a3 = "\tmnt = alloc_vfsmnt(old->mnt_devname);"
               assert a3 in ns, "namespace.c alloc_vfsmnt bulunamadi"
               clone_patch = '''#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
@@ -138,21 +138,21 @@ jobs:
           #endif'''
               ns = ns.replace(a3, clone_patch, 1)
 
-          if "CL_ZYGOTE_COPY_MNT_NS;" not in ns:
-              a4 = "\tnew = copy_tree(old, old->mnt.mnt_root, copy_flags);"
-              assert a4 in ns, "namespace.c copy_tree bulunamadi"
-              copy_patch = '''#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
+          if "copy_flags |= CL_ZYGOTE_COPY_MNT_NS;" not in ns:
+              a4 = "\t\tcopy_flags |= CL_SHARED_TO_SLAVE | CL_UNPRIVILEGED;"
+              assert a4 in ns, "namespace.c copy_flags bulunamadi"
+              copy_patch = a4 + '''
+          #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
           \tcopy_flags |= CL_COPY_MNT_NS;
           \tif (is_zygote_pid) {
           \t\tcopy_flags |= CL_ZYGOTE_COPY_MNT_NS;
           \t}
-          #endif
-          ''' + a4
+          #endif'''
               ns = ns.replace(a4, copy_patch, 1)
 
           assert "DEFINE_IDA(susfs_mnt_id_ida)" in ns, "namespace.c hunk1 uygulanamadi"
-          assert "bypass_orig_flow:" in ns, "namespace.c hunk9 uygulanamadi"
-          assert "CL_ZYGOTE_COPY_MNT_NS;" in ns, "namespace.c hunk14 uygulanamadi"
+          assert "bool is_current_zygote_domain = susfs_is_current_zygote_domain();" in ns, "namespace.c hunk9 uygulanamadi"
+          assert "copy_flags |= CL_ZYGOTE_COPY_MNT_NS;" in ns, "namespace.c hunk14 uygulanamadi"
 
           with open("fs/namespace.c", "w") as f:
               f.write(ns)
