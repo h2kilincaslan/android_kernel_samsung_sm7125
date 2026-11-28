@@ -69,7 +69,7 @@ jobs:
           with open("fs/namespace.c", "r") as f:
               ns = f.read()
 
-          if "susfs_mnt_id_ida" not in ns:
+          if "DEFINE_IDA(susfs_mnt_id_ida)" not in ns:
               a1 = '#include "pnode.h"'
               assert a1 in ns, "namespace.c pnode.h bulunamadi"
               ns = ns.replace(a1, '#if defined(CONFIG_KSU_SUSFS_SUS_MOUNT) || defined(CONFIG_KSU_SUSFS_TRY_UMOUNT)\n#include <linux/susfs_def.h>\n#endif\n\n' + a1, 1)
@@ -149,6 +149,10 @@ jobs:
           #endif
           ''' + a4
               ns = ns.replace(a4, copy_patch, 1)
+
+          assert "DEFINE_IDA(susfs_mnt_id_ida)" in ns, "namespace.c hunk1 uygulanamadi"
+          assert "bypass_orig_flow:" in ns, "namespace.c hunk9 uygulanamadi"
+          assert "CL_ZYGOTE_COPY_MNT_NS;" in ns, "namespace.c hunk14 uygulanamadi"
 
           with open("fs/namespace.c", "w") as f:
               f.write(ns)
