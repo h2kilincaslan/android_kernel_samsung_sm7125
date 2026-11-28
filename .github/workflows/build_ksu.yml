@@ -1,4 +1,4 @@
-name: Build A52 4G KernelSU-Next + SUSFS (Clang 22 + Stock Config)
+name: Build A52 4G SukiSU-Ultra + SUSFS (Clang 22 + Stock Config)
 
 on:
   workflow_dispatch:
@@ -23,11 +23,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python-is-python3 device-tree-compiler unzip
 
-      - name: Integrate KernelSU-Next (legacy)
+      - name: Integrate SukiSU-Ultra (susfs-main)
         run: |
-          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
-          echo "=== KSU-Next legacy SUSFS kontrolu ==="
-          grep -rn "KSU_SUSFS" KernelSU-Next/kernel/Kconfig || echo "UYARI: legacy dalinda yerlesik SUSFS tanimi yok"
+          curl -LSs "https://raw.githubusercontent.com/SukiSU-Ultra/SukiSU-Ultra/main/kernel/setup.sh" | bash -s susfs-main
+          echo "=== SukiSU-Ultra SUSFS Kconfig kontrolu ==="
+          grep -rn "KSU_SUSFS" KernelSU/kernel/Kconfig || (echo "HATA: KSU_SUSFS tanimi bulunamadi!" && exit 1)
 
       - name: Apply SUSFS 4.14 Patch
         run: |
@@ -159,7 +159,7 @@ jobs:
           rm -rf toolchain_repo
           ./toolchain/clang/bin/clang --version
 
-      - name: Compile KernelSU-Next Kernel
+      - name: Compile SukiSU-Ultra + SUSFS Kernel
         run: |
           export PATH="$PWD/toolchain/clang/bin:$PATH"
           export ARCH=arm64
@@ -193,6 +193,9 @@ jobs:
 
           make O=out LLVM=1 LLVM_IAS=1 olddefconfig
 
+          echo "=== out/.config SUSFS dogrulamasi ==="
+          grep "CONFIG_KSU_SUSFS=y" out/.config || (echo "HATA: CONFIG_KSU_SUSFS aktif olmadi!" && exit 1)
+
           make -j$(nproc --all) O=out \
             LLVM=1 \
             LLVM_IAS=1 \
@@ -220,10 +223,10 @@ jobs:
           tar -H ustar -cvf boot.tar boot.img
           ls -lh boot.img boot.tar
 
-      - name: Upload KernelSU-Next boot.img and boot.tar
+      - name: Upload SukiSU-Ultra SUSFS boot.img and boot.tar
         uses: actions/upload-artifact@v4
         with:
-          name: A52-4G-KernelSU-Next-Boot
+          name: A52-4G-SukiSU-SUSFS-Boot
           path: |
             release_out/boot.img
             release_out/boot.tar
