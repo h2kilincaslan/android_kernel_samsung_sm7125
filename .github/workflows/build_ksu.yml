@@ -1,4 +1,4 @@
-name: Build A52 4G KernelSU-Next (Clang 22 + Stock Config)
+name: Build A52 4G KernelSU-Next + SUSFS (Clang 22 + Stock Config)
 
 on:
   workflow_dispatch:
@@ -26,6 +26,19 @@ jobs:
       - name: Integrate KernelSU-Next
         run: |
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+
+      - name: Apply SUSFS 4.14 Patch
+        run: |
+          git clone --depth=1 -b kernel-4.14 https://gitlab.com/simonpunk/susfs4ksu.git ../susfs4ksu
+          cp -r ../susfs4ksu/kernel_patches/fs/* fs/
+          cp -r ../susfs4ksu/kernel_patches/include/linux/* include/linux/
+          cp ../susfs4ksu/kernel_patches/50_add_susfs_in_kernel-4.14.patch .
+          cp ../susfs4ksu/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch KernelSU-Next/
+
+          cd KernelSU-Next
+          patch -p1 < 10_enable_susfs_for_ksu.patch
+          cd ..
+          patch -p1 < 50_add_susfs_in_kernel-4.14.patch
 
       - name: Download AOSP Clang 22.0.2 (r596125)
         run: |
@@ -61,7 +74,20 @@ jobs:
             -e KPROBES \
             -e HAVE_KPROBES \
             -e KPROBE_EVENTS \
-            -e OVERLAY_FS
+            -e OVERLAY_FS \
+            -e KSU_SUSFS \
+            -e KSU_SUSFS_SUS_PATH \
+            -e KSU_SUSFS_SUS_MOUNT \
+            -e KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT \
+            -e KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT \
+            -e KSU_SUSFS_SUS_KSTAT \
+            -e KSU_SUSFS_TRY_UMOUNT \
+            -e KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT \
+            -e KSU_SUSFS_SPOOF_UNAME \
+            -e KSU_SUSFS_ENABLE_LOG \
+            -e KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS \
+            -e KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG \
+            -e KSU_SUSFS_OPEN_REDIRECT
 
           make O=out LLVM=1 LLVM_IAS=1 olddefconfig
 
