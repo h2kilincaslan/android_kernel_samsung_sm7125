@@ -1,4 +1,4 @@
-name: Build A52 4G SukiSU-Ultra + SUSFS (Clang 22 + Stock Config)
+name: Build A52 4G KernelSU + SUSFS (Clang 22 + Stock Config)
 
 on:
   workflow_dispatch:
@@ -16,22 +16,35 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: lineage-24.0
-          depth: 1
+          fetch-depth: 1
 
       - name: Install Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python-is-python3 device-tree-compiler unzip
 
-      - name: Integrate SukiSU-Ultra (susfs-main)
+      - name: Integrate KernelSU v1.0.3 (Non-GKI 4.14) + SUSFS Patch
         run: |
-          curl -LSs "https://raw.githubusercontent.com/SukiSU-Ultra/SukiSU-Ultra/main/kernel/setup.sh" | bash -s susfs-main
-          echo "=== SukiSU-Ultra SUSFS Kconfig kontrolu ==="
+          curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/v1.0.3/kernel/setup.sh" | bash -s v1.0.3
+
+          # Non-GKI (Linux 4.14) destegini geri getir (tiann/KernelSU commit 898e9d4f revert)
+          curl -sSL "https://github.com/tiann/KernelSU/commit/898e9d4f8ca9b2f46b0c6b36b80a872b5b88d899.patch" -o ../revert_nongki.patch
+          cd KernelSU
+          git apply -R ../revert_nongki.patch
+
+          # susfs4ksu (kernel-4.14, v1.5.5) deposunu indir ve KernelSU yamasini uygula
+          git clone --depth=1 -b kernel-4.14 https://gitlab.com/simonpunk/susfs4ksu.git ../../susfs4ksu
+          patch -p1 --forward < ../../susfs4ksu/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch
+
+          # susfs4ksu Non-GKI README geregi KernelSU icinde kprobe hook'larini devre disi birak
+          find kernel -type f \( -name '*.c' -o -name '*.h' \) -exec sed -i 's/^#ifdef CONFIG_KPROBES/#if defined(CONFIG_KPROBES) \&\& 0/g' {} +
+          cd ..
+
+          echo "=== KernelSU SUSFS Kconfig kontrolu ==="
           grep -rn "KSU_SUSFS" KernelSU/kernel/Kconfig || (echo "HATA: KSU_SUSFS tanimi bulunamadi!" && exit 1)
 
-      - name: Apply SUSFS 4.14 Patch
+      - name: Apply SUSFS 4.14 Kernel Patch & Non-GKI Manual Hooks
         run: |
-          git clone --depth=1 -b kernel-4.14 https://gitlab.com/simonpunk/susfs4ksu.git ../susfs4ksu
           cp -r ../susfs4ksu/kernel_patches/fs/* fs/
           cp -r ../susfs4ksu/kernel_patches/include/linux/* include/linux/
           cp ../susfs4ksu/kernel_patches/50_add_susfs_in_kernel-4.14.patch .
@@ -137,10 +150,156 @@ jobs:
           with open("fs/namespace.c", "w") as f:
               f.write(ns)
 
-          print("Tum SUSFS .rej bloklari basariyla uygulandi!")
+          # 3. KernelSU Non-GKI Manuel Hook'lari (fs/exec.c, fs/open.c, fs/read_write.c, fs/stat.c, drivers/input/input.c, fs/devpts/inode.c)
+          # 3a. fs/exec.c
+          with open("fs/exec.c", "r") as f:
+              s = f.read()
+          if "ksu_handle_execveat" not in s:
+              anc = "static int do_execveat_common(int fd, struct filename *filename,\n\t\t\t      struct user_arg_ptr argv,\n\t\t\t      struct user_arg_ptr envp,\n\t\t\t      int flags)\n{\n\treturn __do_execve_file(fd, filename, argv, envp, flags, NULL);"
+              assert anc in s, "fs/exec.c do_execveat_common bulunamadi"
+              rep = """#ifdef CONFIG_KSU
+          extern bool ksu_execveat_hook __read_mostly;
+          extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv,
+          \t\t\t       void *envp, int *flags);
+          extern int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
+          \t\t\t\t\tvoid *argv, void *envp, int *flags);
+          #endif
+          static int do_execveat_common(int fd, struct filename *filename,
+          \t\t\t      struct user_arg_ptr argv,
+          \t\t\t      struct user_arg_ptr envp,
+          \t\t\t      int flags)
+          {
+          #ifdef CONFIG_KSU
+          \tif (unlikely(ksu_execveat_hook))
+          \t\tksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
+          \telse
+          \t\tksu_handle_execveat_sucompat(&fd, &filename, &argv, &envp, &flags);
+          #endif
+          \treturn __do_execve_file(fd, filename, argv, envp, flags, NULL);"""
+              s = s.replace(anc, rep, 1)
+              with open("fs/exec.c", "w") as f:
+                  f.write(s)
+
+          # 3b. fs/open.c
+          with open("fs/open.c", "r") as f:
+              s = f.read()
+          if "ksu_handle_faccessat" not in s:
+              anc = "SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)\n{"
+              assert anc in s, "fs/open.c faccessat bulunamadi"
+              rep_decl = """#ifdef CONFIG_KSU
+          extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode,
+          \t\t\t\tint *flags);
+          #endif
+          """ + anc
+              s = s.replace(anc, rep_decl, 1)
+              anc2 = "\tif (mode & ~S_IRWXO)\t/* where's F_OK, X_OK, W_OK, R_OK? */"
+              assert anc2 in s, "fs/open.c faccessat body bulunamadi"
+              rep_call = """#ifdef CONFIG_KSU
+          \tksu_handle_faccessat(&dfd, &filename, &mode, NULL);
+          #endif
+          """ + anc2
+              s = s.replace(anc2, rep_call, 1)
+              with open("fs/open.c", "w") as f:
+                  f.write(s)
+
+          # 3c. fs/read_write.c
+          with open("fs/read_write.c", "r") as f:
+              s = f.read()
+          if "ksu_handle_vfs_read" not in s:
+              anc = "ssize_t vfs_read(struct file *file, char __user *buf, size_t count, loff_t *pos)\n{\n\tssize_t ret;"
+              assert anc in s, "fs/read_write.c vfs_read bulunamadi"
+              rep = """#ifdef CONFIG_KSU
+          extern bool ksu_vfs_read_hook __read_mostly;
+          extern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr,
+          \t\t\t       size_t *count_ptr, loff_t **pos);
+          #endif
+          ssize_t vfs_read(struct file *file, char __user *buf, size_t count, loff_t *pos)
+          {
+          \tssize_t ret;
+          #ifdef CONFIG_KSU
+          \tif (unlikely(ksu_vfs_read_hook))
+          \t\tksu_handle_vfs_read(&file, &buf, &count, &pos);
+          #endif"""
+              s = s.replace(anc, rep, 1)
+              with open("fs/read_write.c", "w") as f:
+                  f.write(s)
+
+          # 3d. fs/stat.c
+          with open("fs/stat.c", "r") as f:
+              s = f.read()
+          if "ksu_handle_stat" not in s:
+              anc = "int vfs_statx(int dfd, const char __user *filename, int flags,\n\t      struct kstat *stat, u32 request_mask)\n{"
+              assert anc in s, "fs/stat.c vfs_statx bulunamadi"
+              rep_decl = """#ifdef CONFIG_KSU
+          extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);
+          #endif
+          """ + anc
+              s = s.replace(anc, rep_decl, 1)
+              anc2 = "\tif ((flags & ~(AT_SYMLINK_NOFOLLOW | AT_NO_AUTOMOUNT |"
+              assert anc2 in s, "fs/stat.c vfs_statx body bulunamadi"
+              rep_call = """#ifdef CONFIG_KSU
+          \tksu_handle_stat(&dfd, &filename, &flags);
+          #endif
+          """ + anc2
+              s = s.replace(anc2, rep_call, 1)
+              with open("fs/stat.c", "w") as f:
+                  f.write(s)
+
+          # 3e. drivers/input/input.c
+          with open("drivers/input/input.c", "r") as f:
+              s = f.read()
+          if "ksu_handle_input_handle_event" not in s:
+              anc = "static void input_handle_event(struct input_dev *dev,\n\t\t\t       unsigned int type, unsigned int code, int value)\n{\n\tint disposition = input_get_disposition(dev, type, code, &value);"
+              assert anc in s, "drivers/input/input.c input_handle_event bulunamadi"
+              rep = """#ifdef CONFIG_KSU
+          extern bool ksu_input_hook __read_mostly;
+          extern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);
+          #endif
+          static void input_handle_event(struct input_dev *dev,
+          \t\t\t       unsigned int type, unsigned int code, int value)
+          {
+          \tint disposition;
+          #ifdef CONFIG_KSU
+          \tif (unlikely(ksu_input_hook))
+          \t\tksu_handle_input_handle_event(&type, &code, &value);
+          #endif
+          \tdisposition = input_get_disposition(dev, type, code, &value);"""
+              s = s.replace(anc, rep, 1)
+              with open("drivers/input/input.c", "w") as f:
+                  f.write(s)
+
+          # 3f. fs/devpts/inode.c
+          with open("fs/devpts/inode.c", "r") as f:
+              s = f.read()
+          if "ksu_handle_devpts" not in s:
+              anc = "void *devpts_get_priv(struct dentry *dentry)\n{"
+              assert anc in s, "fs/devpts/inode.c devpts_get_priv bulunamadi"
+              rep = """#ifdef CONFIG_KSU
+          extern int ksu_handle_devpts(struct inode*);
+          #endif
+          void *devpts_get_priv(struct dentry *dentry)
+          {
+          #ifdef CONFIG_KSU
+          \tksu_handle_devpts(dentry->d_inode);
+          #endif"""
+              s = s.replace(anc, rep, 1)
+              with open("fs/devpts/inode.c", "w") as f:
+                  f.write(s)
+
+          print("Tum SUSFS .rej bloklari ve Non-GKI manuel hook'lar basariyla uygulandi!")
           PYEOF
 
           rm -f fs/namespace.c.rej fs/proc/task_mmu.c.rej
+          echo "=== Kalan .rej dosya kontrolu ==="
+          REJ_FILES=$(find . -name '*.rej' 2>/dev/null || true)
+          if [ -n "$REJ_FILES" ]; then
+            echo "UYARI: Kalan .rej dosyalari:"
+            echo "$REJ_FILES"
+            for r in $REJ_FILES; do
+              echo "--- $r ---"
+              cat "$r"
+            done
+          fi
 
       - name: Download AOSP Clang 22.0.2 (r596125)
         run: |
@@ -159,7 +318,7 @@ jobs:
           rm -rf toolchain_repo
           ./toolchain/clang/bin/clang --version
 
-      - name: Compile SukiSU-Ultra + SUSFS Kernel
+      - name: Compile KernelSU + SUSFS Kernel
         run: |
           export PATH="$PWD/toolchain/clang/bin:$PATH"
           export ARCH=arm64
@@ -173,9 +332,7 @@ jobs:
 
           ./scripts/config --file out/.config \
             -e KSU \
-            -e KPROBES \
-            -e HAVE_KPROBES \
-            -e KPROBE_EVENTS \
+            -d KPROBES \
             -e OVERLAY_FS \
             -e KSU_SUSFS \
             -e KSU_SUSFS_SUS_PATH \
@@ -193,14 +350,21 @@ jobs:
 
           make O=out LLVM=1 LLVM_IAS=1 olddefconfig
 
-          echo "=== out/.config SUSFS dogrulamasi ==="
-          grep "CONFIG_KSU_SUSFS=y" out/.config || (echo "HATA: CONFIG_KSU_SUSFS aktif olmadi!" && exit 1)
+          echo "=== out/.config KSU & SUSFS dogrulamasi ==="
+          grep -E "^CONFIG_KSU(=|_SUSFS)" out/.config
+          grep -q "^CONFIG_KSU=y" out/.config || (echo "HATA: CONFIG_KSU aktif olmadi!" && exit 1)
+          grep -q "^CONFIG_KSU_SUSFS=y" out/.config || (echo "HATA: CONFIG_KSU_SUSFS aktif olmadi!" && exit 1)
 
           make -j$(nproc --all) O=out \
             LLVM=1 \
             LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
+
+          echo "=== Derleme cikti dogrulamasi ==="
+          test -f out/fs/susfs.o || (echo "HATA: out/fs/susfs.o uretilmedi!" && exit 1)
+          test -f out/arch/arm64/boot/Image || (echo "HATA: out/arch/arm64/boot/Image uretilmedi!" && exit 1)
+          ls -lh out/fs/susfs.o out/arch/arm64/boot/Image
 
       - name: Repack boot.img with magiskboot (Uncompressed Image)
         run: |
@@ -223,10 +387,10 @@ jobs:
           tar -H ustar -cvf boot.tar boot.img
           ls -lh boot.img boot.tar
 
-      - name: Upload SukiSU-Ultra SUSFS boot.img and boot.tar
+      - name: Upload KernelSU + SUSFS boot.img and boot.tar
         uses: actions/upload-artifact@v4
         with:
-          name: A52-4G-SukiSU-SUSFS-Boot
+          name: A52-4G-KernelSU-SUSFS-Boot
           path: |
             release_out/boot.img
             release_out/boot.tar
