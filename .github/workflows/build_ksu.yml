@@ -1,4 +1,4 @@
-name: Build A52 4G Clean Test boot.img & Odin boot.tar (magiskboot)
+name: Build A52 4G Clean LLVM Test (magiskboot log)
 
 on:
   workflow_dispatch:
@@ -28,7 +28,7 @@ jobs:
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 toolchain/gcc64
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 toolchain/gcc32
 
-      - name: Compile Clean Kernel
+      - name: Compile Clean Kernel (LLVM=1 LLVM_IAS=1)
         run: |
           export PATH="$PWD/toolchain/clang/bin:$PWD/toolchain/gcc64/bin:$PWD/toolchain/gcc32/bin:$PATH"
           export ARCH=arm64
@@ -37,51 +37,65 @@ jobs:
           export KBUILD_BUILD_HOST="GitHub-Actions"
           export DTC_EXT=$(which dtc)
 
-          make O=out vendor/lineage-a52q_defconfig
+          make O=out LLVM=1 LLVM_IAS=1 vendor/lineage-a52q_defconfig
 
           make -j$(nproc --all) O=out \
+            LLVM=1 \
+            LLVM_IAS=1 \
             CC=clang \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-android- \
-            CROSS_COMPILE_ARM32=arm-linux-androideabi- \
-            LD=ld.lld \
-            AR=llvm-ar \
-            NM=llvm-nm \
-            OBJCOPY=llvm-objcopy \
-            OBJDUMP=llvm-objdump \
-            STRIP=llvm-strip
+            CROSS_COMPILE_ARM32=arm-linux-androideabi-
 
-      - name: Repack boot.img with magiskboot & Create Odin boot.tar
+          echo "--- Derlenen Cikti Dosyalari ---"
+          ls -lh out/arch/arm64/boot/
+          ls -lh out/arch/arm64/boot/dts/qcom/ | head -n 20 || true
+
+      - name: Repack boot.img with magiskboot & Show Log
         run: |
           mkdir -p mb_work release_out
           cd mb_work
 
-          curl -L "${{ github.event.inputs.boot_img_url }}" -o stock_boot.img
+          curl -sSL "${{ github.event.inputs.boot_img_url }}" -o stock_boot.img
+          echo "--- Orijinal boot.img Boyutu ---"
+          ls -lh stock_boot.img
 
           MAGISK_URL=$(curl -s https://api.github.com/repos/topjohnwu/Magisk/releases/latest | grep "browser_download_url.*\.apk" | head -n 1 | cut -d '"' -f 4)
-          curl -L "$MAGISK_URL" -o magisk.apk
+          echo "Magisk APK URL: $MAGISK_URL"
+          curl -sSL "$MAGISK_URL" -o magisk.apk
           unzip -q -o magisk.apk "lib/x86_64/libmagiskboot.so" -d .
           cp lib/x86_64/libmagiskboot.so magiskboot
           chmod +x magiskboot
 
-          ./magiskboot unpack -h stock_boot.img
+          echo "=== MAGISKBOOT UNPACK LOGU ==="
+          ./magiskboot unpack -h stock_boot.img 2>&1 || true
+
+          echo "=== UNPACK SONRASI DOSYALAR ==="
+          ls -la
 
           if [ -f ../out/arch/arm64/boot/Image.gz ]; then
             cp ../out/arch/arm64/boot/Image.gz kernel
-          else
+            echo "Yeni cekirdek kopyalandi: Image.gz ($(stat -c%s kernel) bayt)"
+          elif [ -f ../out/arch/arm64/boot/Image ]; then
             cp ../out/arch/arm64/boot/Image kernel
+            echo "Yeni cekirdek kopyalandi: Image ($(stat -c%s kernel) bayt)"
+          else
+            echo "HATA: Derlenmis kernel bulunamadi!"
+            exit 1
           fi
 
-          ./magiskboot repack stock_boot.img ../release_out/boot.img
+          echo "=== MAGISKBOOT REPACK LOGU ==="
+          ./magiskboot repack stock_boot.img ../release_out/boot.img 2>&1
 
           cd ../release_out
           tar -H ustar -cvf boot.tar boot.img
+          echo "=== URETILEN DOSYALAR ==="
           ls -lh boot.img boot.tar
 
-      - name: Upload Clean boot.img and boot.tar
+      - name: Upload Clean LLVM boot.img and boot.tar
         uses: actions/upload-artifact@v4
         with:
-          name: A52-4G-Clean-Test-MagiskBoot
+          name: A52-4G-Clean-LLVM-Boot
           path: |
             release_out/boot.img
             release_out/boot.tar
