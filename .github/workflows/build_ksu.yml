@@ -30,23 +30,6 @@ jobs:
         run: |
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
 
-      - name: Inspect and Configure Defconfig for A52 4G
-        run: |
-          echo "Mevcut a52q defconfig dosyalari:"
-          find arch/arm64/configs -name "*a52q*"
-          
-          # Samsung/LineageOS birlesik defconfig veya ana defconfig secimi
-          if [ -f "arch/arm64/configs/vendor/a52q_eur_open_defconfig" ]; then
-            DEFCONFIG="vendor/a52q_eur_open_defconfig"
-          elif [ -f "arch/arm64/configs/a52q_eur_open_defconfig" ]; then
-            DEFCONFIG="a52q_eur_open_defconfig"
-          else
-            DEFCONFIG="a52q_defconfig"
-          fi
-
-          echo "Secilen DEFCONFIG: $DEFCONFIG"
-          echo "DEFCONFIG_NAME=$DEFCONFIG" >> $GITHUB_ENV
-
       - name: Compile Kernel
         run: |
           export PATH="$PWD/toolchain/clang/bin:$PWD/toolchain/gcc64/bin:$PWD/toolchain/gcc32/bin:$PATH"
@@ -58,15 +41,25 @@ jobs:
           export KCONFIG_DEBUG=n
           export DTC_EXT=$(which dtc)
 
-          make O=out $DEFCONFIG_NAME
+          echo "--- Mevcut Yapilandirma Dosyalari ---"
+          find arch/arm64/configs -type f
 
-          # Samsung varyant ve KernelSU ayarlarini .config icine zorla
+          # LineageOS sm7125 ortak defconfig + a52q cihaz parçacığını bul ve birleştir
+          BASE_DEF=$(find arch/arm64/configs -name "*sm7125*defconfig*" -o -name "*atoll*defconfig*" | head -n 1 | sed 's|arch/arm64/configs/||')
+          [ -z "$BASE_DEF" ] && BASE_DEF=$(find arch/arm64/configs -name "*defconfig*" | grep -E "vendor/|samsung" | head -n 1 | sed 's|arch/arm64/configs/||')
+          A52_FRAG=$(find arch/arm64/configs -name "*a52q*" | head -n 1 | sed 's|arch/arm64/configs/||')
+
+          echo "Ana Defconfig: $BASE_DEF"
+          echo "A52q Parcacigi: $A52_FRAG"
+
+          make O=out $BASE_DEF $A52_FRAG
+
+          # KernelSU-Next ve uyumluluk ayarlarini zorla
           ./scripts/config --file out/.config \
             -e KSU \
             -d KSU_KPROBES_HOOK \
             -d KSU_DEBUG \
-            -e COMPAT \
-            -e SEC_DEBUG
+            -e COMPAT
 
           make O=out olddefconfig
 
