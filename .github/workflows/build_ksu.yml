@@ -38,6 +38,9 @@ jobs:
 
           # susfs4ksu Non-GKI README geregi KernelSU icinde kprobe hook'larini devre disi birak
           find kernel -type f \( -name '*.c' -o -name '*.h' \) -exec sed -i 's/^#ifdef CONFIG_KPROBES/#if defined(CONFIG_KPROBES) \&\& 0/g' {} +
+
+          # Linux 4.14.357-openela'da struct cred->usage atomic_long_t oldugu icin get_cred_rcu duzeltmesi
+          sed -i 's/atomic_inc_not_zero(&nonconst_cred->usage)/atomic_long_inc_not_zero(\&nonconst_cred->usage)/g' kernel/Makefile
           cd ..
 
           echo "=== KernelSU SUSFS Kconfig kontrolu ==="
