@@ -25,12 +25,19 @@ jobs:
 
       - name: Download AOSP Clang 22.0.2 (r596125)
         run: |
-          git clone --depth=1 --filter=blob:none --sparse -b mirror-goog-main-llvm-toolchain-source \
+          mkdir -p toolchain
+          git clone --depth=1 --filter=blob:none --sparse -b main \
             https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 toolchain_repo
           cd toolchain_repo
-          git sparse-checkout set clang-r596125
+          if git ls-tree --name-only HEAD | grep -qx "clang-r596125"; then
+            CLANG_DIR="clang-r596125"
+          else
+            CLANG_DIR=$(git ls-tree --name-only HEAD | grep -E "^clang-r[0-9]+" | sort -V | tail -n 1)
+          fi
+          echo "Secilen Clang klasoru: $CLANG_DIR"
+          git sparse-checkout set "$CLANG_DIR"
           cd ..
-          mv toolchain_repo/clang-r596125 toolchain/clang
+          mv "toolchain_repo/$CLANG_DIR" toolchain/clang
           rm -rf toolchain_repo
           ./toolchain/clang/bin/clang --version
 
