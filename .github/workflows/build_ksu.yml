@@ -29,75 +29,76 @@ jobs:
       - name: Integrate KernelSU-Next & Apply Manual Hooks
         run: |
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+          echo "aW1wb3J0IG9zLCByZQoKZGVmIHBhdGNoX2ZpbGUocGF0aCwgcmVwbGFjZW1lbnRzKToKICAgIGlmIG5vdCBvcy5wYXRoLmV4aXN0cyhwYXRoKToKICAgICAgICBwcmludCgiVXlhcmk6IGJ1bHVuYW1hZGkgLT4iLCBwYXRoKQogICAgICAgIHJldHVybgogICAgd2l0aCBvcGVuKHBhdGgsICJyIikgYXMgZjoKICAgICAgICBjb250ZW50ID0gZi5yZWFkKCkKICAgIG9yaWcgPSBjb250ZW50CiAgICBmb3IgcGF0dGVybiwgcmVwbCBpbiByZXBsYWNlbWVudHM6CiAgICAgICAgY29udGVudCwgY291bnQgPSByZS5zdWJuKHBhdHRlcm4sIHJlcGwsIGNvbnRlbnQsIGNvdW50PTEsIGZsYWdzPXJlLk1VTFRJTElORSkKICAgICAgICBpZiBjb3VudCA9PSAwOgogICAgICAgICAgICBwcmludCgiVXlhcmk6IGRlc2VuIGVzbGVzbWVkaSAtPiIsIHBhdGgpCiAgICBpZiBjb250ZW50ICE9IG9yaWc6CiAgICAgICAgd2l0aCBvcGVuKHBhdGgsICJ3IikgYXMgZjoKICAgICAgICAgICAgZi53cml0ZShjb250ZW50KQogICAgICAgIHByaW50KCJCYXNhcml5bGEgeWFtYWxhbmRpIC0+IiwgcGF0aCkKCnBhdGNoX2ZpbGUoImtlcm5lbC9yZWJvb3QuYyIsIFsKICAgIChyIigjaW5jbHVkZSA8bGludXgvcmVib290XC5oPikiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5leHRlcm4gaW50IGtzdV9oYW5kbGVfc3lzX3JlYm9vdChpbnQgbWFnaWMxLCBpbnQgbWFnaWMyLCB1bnNpZ25lZCBpbnQgY21kLCB2b2lkIF9fdXNlciAqKmFyZyk7XG4jZW5kaWYiKSwKICAgIChyIihTWVNDQUxMX0RFRklORTRcKHJlYm9vdCwrcypudCwrcyptYWdpYzEsK3MqaW50LCtzKm1hZ2ljMiwrcyp1bnNpZ25lZCBpbnQsK3MqY21kLCtzKnZvaWQgX191c2VyIFwqLCtzKmFyZ1wpXHMqXHspIiwKICAgICAiclwxXG4jaWZkZWYgQ09ORklHX0tTVVxuXHRrc3VfaGFuZGxlX3N5c19yZWJvb3QobWFnaWMxLCBtYWdpYzIsIGNtZCwgJmFyZyk7XG4jZW5kaWYiKQpdKQoKcGF0Y2hfZmlsZSgiZnMvZXhlYy5jIiwgWwogICAgKHIiKCNpbmNsdWRlIDxsaW51eC9mc1wuaD4pIiwKICAgICAiclwxXG4jaWZkZWYgQ09ORklHX0tTVVxuZXh0ZXJuIGJvb2wga3N1X2V4ZWN2ZWF0X2hvb2sgX19yZWFkX21vc3RseTtcbmV4dGVybiBpbnQga3N1X2hhbmRsZV9leGVjdmVhdChpbnQgKmZkLCBzdHJ1Y3QgZmlsZW5hbWUgKipmaWxlbmFtZV9wdHIsIHZvaWQgKmFyZ3YsIHZvaWQgKmVudnAsIGludCAqZmxhZ3MpO1xuZXh0ZXJuIGludCBrc3VfaGFuZGxlX2V4ZWN2ZWF0X3N1Y29tcGF0KGludCAqZmQsIHN0cnVjdCBmaWxlbmFtZSAqKmZpbGVuYW1lX3B0ciwgdm9pZCAqYXJndiwgdm9pZCAqZW52cCwgaW50ICpmbGFncyk7XG4jZW5kaWYiKSwKICAgIChyIihzdGF0aWMgaW50IGRvX2V4ZWN2ZWF0X2NvbW1vblwoaW50IGZkLCBzdHJ1Y3QgZmlsZW5hbWUgXCpmaWxlbmFtZSxccypzdHJ1Y3QgdXNlcl9hcmdfcHRyIGFyZ3YsXHMqc3RydWN0IHVzZXJfYXJnX3B0ciBlbnZwLFxzKmludCBmbGFnc1wpXHMqXHspIiwKICAgICAiclwxXG4jaWZkZWYgQ09ORklHX0tTVVxuXHRpZiAodW5saWtlbHkoa3N1X2V4ZWN2ZWF0X2hvb2spKVxuXHRcdGtzdV9oYW5kbGVfZXhlY3ZlYXQoJmZkLCAmZmlsZW5hbWUsICZhcmd2LCAmZW52cCwgJmZsYWdzKTtcblx0ZWxzZVxuXHRcdGtzdV9oYW5kbGVfZXhlY3ZlYXRfc3Vjb21wYXQoJmZkLCAmZmlsZW5hbWUsICZhcmd2LCAmZW52cCwgJmZsYWdzKTtcbiNlbmRpZiIpCl0pCgpwYXRjaF9maWxlKCJmcy9vcGVuLmMiLCBbCiAgICAociIoI2luY2x1ZGUgPGxpbnV4L2ZzXC5oPikiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5leHRlcm4gaW50IGtzdV9oYW5kbGVfZmFjY2Vzc2F0KGludCAqZGZkLCBjb25zdCBjaGFyIF9fdXNlciAqKmZpbGVuYW1lX3VzZXIsIGludCAqbW9kZSwgaW50ICpmbGFncyk7XG4jZW5kaWYiKSwKICAgIChyIihTWVNDQUxMX0RFRklORTNcKGZhY2Nlc3NhdCwgaW50LCBkZmQsIGNvbnN0IGNoYXIgX191c2VyIFwqLCBmaWxlbmFtZSwgaW50LCBtb2RlXClccypceykiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5cdGtzdV9oYW5kbGVfZmFjY2Vzc2F0KCZkZmQsICZmaWxlbmFtZSwgJm1vZGUsIE5VTEwpO1xuI2VuZGlmIikKXSkKCnBhdGNoX2ZpbGUoImZzL3JlYWRfd3JpdGUuYyIsIFsKICAgIChyIigjaW5jbHVkZSA8bGludXgvZnNcLmg+KSIsCiAgICAgInJcMVxuI2lmZGVmIENPTkZJR19LU1VcbmV4dGVybiBib29sIGtzdV92ZnNfcmVhZF9ob29rIF9fcmVhZF9tb3N0bHk7XG5leHRlcm4gaW50IGtzdV9oYW5kbGVfdmZzX3JlYWQoc3RydWN0IGZpbGUgKipmaWxlX3B0ciwgY2hhciBfX3VzZXIgKipidWZfcHRyLCBzaXplX3QgKmNvdW50X3B0ciwgbG9mZl90ICoqcG9zKTtcbiNlbmRpZiIpLAogICAgKHIiKHNzaXplX3QgdmZzX3JlYWRcKHN0cnVjdCBmaWxlIFwqZmlsZSwgY2hhciBfX3VzZXIgXCpidWYsIHNpemVfdCBjb3VudCwgbG9mZl90IFwqcG9zXClccypceykiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5cdGlmICh1bmxpa2VseShrc3VfdmZzX3JlYWRfaG9vaykpXG5cdFx0a3N1X2hhbmRsZV92ZnNfcmVhZCgmZmlsZSwgJmJ1ZiwgJmNvdW50LCAmcG9zKTtcbiNlbmRpZiIpCl0pCgpwYXRjaF9maWxlKCJmcy9zdGF0LmMiLCBbCiAgICAociIoI2luY2x1ZGUgPGxpbnV4L2ZzXC5oPikiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5leHRlcm4gaW50IGtzdV9oYW5kbGVfc3RhdChpbnQgKmRmZCwgY29uc3QgY2hhciBfX3VzZXIgKipmaWxlbmFtZV91c2VyLCBpbnQgKmZsYWdzKTtcbiNlbmRpZiIpLAogICAgKHIiKGludCB2ZnNfc3RhdHhcKGludCBkZmQsIGNvbnN0IGNoYXIgX191c2VyIFwqZmlsZW5hbWUsIGludCBmbGFncyxccypzdHJ1Y3Qga3N0YXQgXCpzdGF0LCB1MzIgcmVxdWVzdF9tYXNrXClccypceykiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5cdGtzdV9oYW5kbGVfc3RhdCgmZGZkLCAmZmlsZW5hbWUsICZmbGFncyk7XG4jZW5kaWYiKQpdKQoKcGF0Y2hfZmlsZSgiZHJpdmVycy9pbnB1dC9pbnB1dC5jIiwgWwogICAgKHIiKCNpbmNsdWRlIDxsaW51eC9pbnB1dFwuaD4pIiwKICAgICAiclwxXG4jaWZkZWYgQ09ORklHX0tTVVxuZXh0ZXJuIGJvb2wga3N1X2lucHV0X2hvb2sgX19yZWFkX21vc3RseTtcbmV4dGVybiBpbnQga3N1X2hhbmRsZV9pbnB1dF9oYW5kbGVfZXZlbnQodW5zaWduZWQgaW50ICp0eXBlLCB1bnNpZ25lZCBpbnQgKmNvZGUsIGludCAqdmFsdWUpO1xuI2VuZGlmIiksCiAgICAociIoKHZvaWQgaW5wdXRfZXZlbnRcKHN0cnVjdCBpbnB1dF9kZXYgXCp2ZXYsXHMqdW5zaWduZWQgaW50IHR5cGUsIHVuc2lnbmVkIGludCBjb2RlLCBpbnQgdmFsdWVcKVxzKlx7KSIsCiAgICAgInJcMVxuI2lmZGVmIENPTkZJR19LU1Vcblx0aWYgKHVubGlrZWx5KGtzdV9pbnB1dF9ob29rKSlcblx0XHRrc3VfaGFuZGxlX2lucHV0X2hhbmRsZV9ldmVudCgmdHlwZSwgJmNvZGUsICZ2YWx1ZSk7XG4jZW5kaWYiKQpdKQoKcGF0Y2hfZmlsZSgic2VjdXJpdHkvc2VsaW51eC9ob29rcy5jIiwgWwogICAgKHIiKCNpbmNsdWRlIDxsaW51eC9sc21faG9va3NcLmg+KSIsCiAgICAgInJcMVxuI2lmZGVmIENPTkZJR19LU1VcbmV4dGVybiBpbnQga3N1X2hhbmRsZV9zZXR1aWQoc3RydWN0IGNyZWQgKm5ldywgY29uc3Qgc3RydWN0IGNyZWQgKm9sZCk7XG4jZW5kaWYiKSwKICAgIChyIihzdGF0aWMgaW50IHNlbGludXhfdGFza19maXhfc2V0dWlkXChzdHJ1Y3QgY3JlZCBcKm5ldywgY29uc3Qgc3RydWN0IGNyZWQgXCpvbGQsXHMqaW50IGZsYWdzXClccypceykiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5cdGtzdV9oYW5kbGVfc2V0dWlkKG5ldywgb2xkKTtcbiNlbmRpZiIpCl0pCg==" | base64 -d | python3
 
-          python3 -c '
-          import os, re
+      - name: Compile Kernel
+        run: |
+          export PATH="$PWD/toolchain/clang/bin:$PWD/toolchain/gcc64/bin:$PWD/toolchain/gcc32/bin:$PATH"
+          export ARCH=arm64
+          export SUBARCH=arm64
+          export KBUILD_BUILD_USER="Hakan"
+          export KBUILD_BUILD_HOST="GitHub-Actions"
+          export DTC_EXT=$(which dtc)
 
-          def patch_file(path, replacements):
-              if not os.path.exists(path):
-                  print("Uyari: bulunamadi ->", path)
-                  return
-              with open(path, "r") as f:
-                  content = f.read()
-              orig = content
-              for pattern, repl in replacements:
-                  content, count = re.subn(pattern, repl, content, count=1, flags=re.MULTILINE)
-                  if count == 0:
-                      print("Uyari: desen eslesmedi ->", path)
-              if content != orig:
-                  with open(path, "w") as f:
-                      f.write(content)
-                  print("Basariyla yamalandi ->", path)
+          make O=out vendor/lineage-a52q_defconfig
 
-          # 1. kernel/reboot.c (Kbuild dogrulama hooku)
-          patch_file("kernel/reboot.c", [
-              (r"(#include <linux/reboot\.h>)",
-               "\\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);\n#endif"),
-              (r"(SYSCALL_DEFINE4\(reboot,\s*int,\s*magic1,\s*int,\s*magic2,\s*unsigned int,\s*cmd,\s*void __user \*,\s*arg\)\s*\{)",
-               "\\1\n#ifdef CONFIG_KSU\n\tksu_handle_sys_reboot(magic1, magic2, cmd, &arg);\n#endif")
-          ])
+          # KernelSU-Next ve Manual Hook bayraklarini aktif et
+          ./scripts/config --file out/.config \
+            -e KSU \
+            -e KSU_MANUAL_HOOK \
+            -d KSU_KPROBES_HOOK \
+            -d KSU_DEBUG
 
-          # 2. fs/exec.c
-          patch_file("fs/exec.c", [
-              (r"(#include <linux/fs\.h>)",
-               "\\1\n#ifdef CONFIG_KSU\nextern bool ksu_execveat_hook __read_mostly;\nextern int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);\nextern int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);\n#endif"),
-              (r"(static int do_execveat_common\(int fd, struct filename \*filename,\s*struct user_arg_ptr argv,\s*struct user_arg_ptr envp,\s*int flags\)\s*\{)",
-               "\\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_execveat_hook))\n\t\tksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);\n\telse\n\t\tksu_handle_execveat_sucompat(&fd, &filename, &argv, &envp, &flags);\n#endif")
-          ])
+          make O=out olddefconfig
 
-          # 3. fs/open.c
-          patch_file("fs/open.c", [
-              (r"(#include <linux/fs\.h>)",
-               "\\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *flags);\n#endif"),
-              (r"(SYSCALL_DEFINE3\(faccessat, int, dfd, const char __user \*, filename, int, mode\)\s*\{)",
-               "\\1\n#ifdef CONFIG_KSU\n\tksu_handle_faccessat(&dfd, &filename, &mode, NULL);\n#endif")
-          ])
+          make -j$(nproc --all) O=out \
+            CC=clang \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-android- \
+            CROSS_COMPILE_ARM32=arm-linux-androideabi- \
+            LD=ld.lld \
+            AR=llvm-ar \
+            NM=llvm-nm \
+            OBJCOPY=llvm-objcopy \
+            OBJDUMP=llvm-objdump \
+            STRIP=llvm-strip
 
-          # 4. fs/read_write.c
-          patch_file("fs/read_write.c", [
-              (r"(#include <linux/fs\.h>)",
-               "\\1\n#ifdef CONFIG_KSU\nextern bool ksu_vfs_read_hook __read_mostly;\nextern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr, size_t *count_ptr, loff_t **pos);\n#endif"),
-              (r"(ssize_t vfs_read\(struct file \*file, char __user \*buf, size_t count, loff_t \*pos\)\s*\{)",
-               "\\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_vfs_read_hook))\n\t\tksu_handle_vfs_read(&file, &buf, &count, &pos);\n#endif")
-          ])
+      - name: Package with AnyKernel3
+        run: |
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
+          cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/ || cp out/arch/arm64/boot/Image.gz AnyKernel3/
+          [ -f out/arch/arm64/boot/dtbo.img ] && cp out/arch/arm64/boot/dtbo.img AnyKernel3/
+          
+          cat << 'EOF' > AnyKernel3/anykernel.sh
+          ### AnyKernel3 Ramdisk Mod Script
+          properties() { '
+          kernel.string=LineageOS-24-KernelSU-Next-a52q
+          do.devicecheck=1
+          do.modules=0
+          do.systemless=1
+          do.cleanup=1
+          do.cleanuponabort=0
+          device.name1=a52q
+          device.name2=a52qnsxx
+          supported.versions=
+          supported.patchlevels=
+          '; }
 
-          # 5. fs/stat.c
-          patch_file("fs/stat.c", [
-              (r"(#include <linux/fs\.h>)",
-               "\\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);\n#endif"),
-              (r"(int vfs_statx\(int dfd, const char __user \*filename, int flags,\s*struct kstat \*stat, u32 request_mask\)\s*\{)",
-               "\\1\n#ifdef CONFIG_KSU\n\tksu_handle_stat(&dfd, &filename, &flags);\n#endif")
-          ])
+          block=/dev/block/bootdevice/by-name/boot;
+          is_slot_device=0;
+          ramdisk_compression=auto;
 
-          # 6. drivers/input/input.c
-          patch_file("drivers/input/input.c", [
-              (r"(#include <linux/input\.h>)",
-               "\\1\n#ifdef CONFIG_KSU\nextern bool ksu_input_hook __read_mostly;\nextern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);\n#endif"),
-              (r"(void input_event\(struct input_dev \*dev,\s*unsigned int type, unsigned int code, int value\)\s*\{)",
-               "\\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_input_hook))\n\t\tksu_handle_input_handle_event(&type, &code, &value);\n#endif")
-          ])
+          . tools/ak3-core.sh;
 
-          # 7. security/selinux/hooks.c
-          patch_file("security/selinux/hooks.c", [
-              (r"(#include <linux/lsm_hooks\.h>)",
-               "\\1\n#ifdef CONFIG_KSU\nextern int ksu_
+          split_boot;
+          flash_boot;
+          EOF
+
+          cd AnyKernel3
+          zip -r9 ../A52_4G_Lineage24_KernelSU_Next.zip * -x .git README.md *placeholder
+
+      - name: Upload Kernel Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: A52-4G-KernelSU-Next
+          path: A52_4G_Lineage24_KernelSU_Next.zip
