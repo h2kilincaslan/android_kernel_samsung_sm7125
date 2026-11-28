@@ -23,16 +23,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python-is-python3 device-tree-compiler unzip
 
-      - name: Integrate KernelSU-Next
+      - name: Integrate KernelSU-Next (legacy)
         run: |
-          BRANCH=$(git ls-remote --heads https://github.com/KernelSU-Next/KernelSU-Next.git | awk '{print $2}' | sed 's|refs/heads/||' | grep -iE 'legacy.*susfs|susfs.*legacy' | head -n 1)
-          if [ -z "$BRANCH" ]; then
-            echo "HATA: legacy+susfs dali bulunamadi! Depodaki mevcut dallar:"
-            git ls-remote --heads https://github.com/KernelSU-Next/KernelSU-Next.git | awk '{print $2}' | sed 's|refs/heads/||'
-            exit 1
-          fi
-          echo "Bulunan dal: $BRANCH"
-          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s "$BRANCH"
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+          echo "=== KSU-Next legacy SUSFS kontrolu ==="
+          grep -rn "KSU_SUSFS" KernelSU-Next/kernel/Kconfig || echo "UYARI: legacy dalinda yerlesik SUSFS tanimi yok"
 
       - name: Apply SUSFS 4.14 Patch
         run: |
