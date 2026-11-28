@@ -1,4 +1,4 @@
-name: Build A52 4G Clean Test (Clang 22 r596125 + magiskboot)
+name: Build A52 4G Stock-Config Clean Test (Clang 22 + magiskboot)
 
 on:
   workflow_dispatch:
@@ -18,11 +18,6 @@ jobs:
           ref: lineage-24.0
           depth: 1
 
-      - name: Verify Commit & Version
-        run: |
-          git log -1 --oneline
-          head -n 5 Makefile
-
       - name: Install Dependencies
         run: |
           sudo apt-get update
@@ -34,7 +29,7 @@ jobs:
           curl -sSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r596125.tar.gz" | tar -xz -C toolchain/clang
           ./toolchain/clang/bin/clang --version
 
-      - name: Compile Clean Kernel (Pure LLVM 22)
+      - name: Compile Clean Kernel Using Stock config.gz
         run: |
           export PATH="$PWD/toolchain/clang/bin:$PATH"
           export ARCH=arm64
@@ -43,7 +38,9 @@ jobs:
           export KBUILD_BUILD_HOST="GitHub-Actions"
           export DTC_EXT=$(which dtc)
 
-          make O=out LLVM=1 LLVM_IAS=1 vendor/lineage-a52q_defconfig
+          mkdir -p out
+          gzip -dc config.gz > out/.config
+          make O=out LLVM=1 LLVM_IAS=1 olddefconfig
 
           make -j$(nproc --all) O=out \
             LLVM=1 \
@@ -72,10 +69,10 @@ jobs:
           tar -H ustar -cvf boot.tar boot.img
           ls -lh boot.img boot.tar
 
-      - name: Upload Clean Clang 22 boot.img and boot.tar
+      - name: Upload Clean Stock-Config boot.img and boot.tar
         uses: actions/upload-artifact@v4
         with:
-          name: A52-4G-Clang22-Clean-Boot
+          name: A52-4G-StockConfig-Clang22-Boot
           path: |
             release_out/boot.img
             release_out/boot.tar
