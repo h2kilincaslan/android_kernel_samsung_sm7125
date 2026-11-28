@@ -29,7 +29,85 @@ jobs:
       - name: Integrate KernelSU-Next & Apply Manual Hooks
         run: |
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
-          echo "aW1wb3J0IG9zLCByZQoKZGVmIHBhdGNoX2ZpbGUocGF0aCwgcmVwbGFjZW1lbnRzKToKICAgIGlmIG5vdCBvcy5wYXRoLmV4aXN0cyhwYXRoKToKICAgICAgICBwcmludCgiVXlhcmk6IGJ1bHVuYW1hZGkgLT4iLCBwYXRoKQogICAgICAgIHJldHVybgogICAgd2l0aCBvcGVuKHBhdGgsICJyIikgYXMgZjoKICAgICAgICBjb250ZW50ID0gZi5yZWFkKCkKICAgIG9yaWcgPSBjb250ZW50CiAgICBmb3IgcGF0dGVybiwgcmVwbCBpbiByZXBsYWNlbWVudHM6CiAgICAgICAgY29udGVudCwgY291bnQgPSByZS5zdWJuKHBhdHRlcm4sIHJlcGwsIGNvbnRlbnQsIGNvdW50PTEsIGZsYWdzPXJlLk1VTFRJTElORSkKICAgICAgICBpZiBjb3VudCA9PSAwOgogICAgICAgICAgICBwcmludCgiVXlhcmk6IGRlc2VuIGVzbGVzbWVkaSAtPiIsIHBhdGgpCiAgICBpZiBjb250ZW50ICE9IG9yaWc6CiAgICAgICAgd2l0aCBvcGVuKHBhdGgsICJ3IikgYXMgZjoKICAgICAgICAgICAgZi53cml0ZShjb250ZW50KQogICAgICAgIHByaW50KCJCYXNhcml5bGEgeWFtYWxhbmRpIC0+IiwgcGF0aCkKCnBhdGNoX2ZpbGUoImtlcm5lbC9yZWJvb3QuYyIsIFsKICAgIChyIigjaW5jbHVkZSA8bGludXgvcmVib290XC5oPikiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5leHRlcm4gaW50IGtzdV9oYW5kbGVfc3lzX3JlYm9vdChpbnQgbWFnaWMxLCBpbnQgbWFnaWMyLCB1bnNpZ25lZCBpbnQgY21kLCB2b2lkIF9fdXNlciAqKmFyZyk7XG4jZW5kaWYiKSwKICAgIChyIihTWVNDQUxMX0RFRklORTRcKHJlYm9vdCwrcypudCwrcyptYWdpYzEsK3MqaW50LCtzKm1hZ2ljMiwrcyp1bnNpZ25lZCBpbnQsK3MqY21kLCtzKnZvaWQgX191c2VyIFwqLCtzKmFyZ1wpXHMqXHspIiwKICAgICAiclwxXG4jaWZkZWYgQ09ORklHX0tTVVxuXHRrc3VfaGFuZGxlX3N5c19yZWJvb3QobWFnaWMxLCBtYWdpYzIsIGNtZCwgJmFyZyk7XG4jZW5kaWYiKQpdKQoKcGF0Y2hfZmlsZSgiZnMvZXhlYy5jIiwgWwogICAgKHIiKCNpbmNsdWRlIDxsaW51eC9mc1wuaD4pIiwKICAgICAiclwxXG4jaWZkZWYgQ09ORklHX0tTVVxuZXh0ZXJuIGJvb2wga3N1X2V4ZWN2ZWF0X2hvb2sgX19yZWFkX21vc3RseTtcbmV4dGVybiBpbnQga3N1X2hhbmRsZV9leGVjdmVhdChpbnQgKmZkLCBzdHJ1Y3QgZmlsZW5hbWUgKipmaWxlbmFtZV9wdHIsIHZvaWQgKmFyZ3YsIHZvaWQgKmVudnAsIGludCAqZmxhZ3MpO1xuZXh0ZXJuIGludCBrc3VfaGFuZGxlX2V4ZWN2ZWF0X3N1Y29tcGF0KGludCAqZmQsIHN0cnVjdCBmaWxlbmFtZSAqKmZpbGVuYW1lX3B0ciwgdm9pZCAqYXJndiwgdm9pZCAqZW52cCwgaW50ICpmbGFncyk7XG4jZW5kaWYiKSwKICAgIChyIihzdGF0aWMgaW50IGRvX2V4ZWN2ZWF0X2NvbW1vblwoaW50IGZkLCBzdHJ1Y3QgZmlsZW5hbWUgXCpmaWxlbmFtZSxccypzdHJ1Y3QgdXNlcl9hcmdfcHRyIGFyZ3YsXHMqc3RydWN0IHVzZXJfYXJnX3B0ciBlbnZwLFxzKmludCBmbGFnc1wpXHMqXHspIiwKICAgICAiclwxXG4jaWZkZWYgQ09ORklHX0tTVVxuXHRpZiAodW5saWtlbHkoa3N1X2V4ZWN2ZWF0X2hvb2spKVxuXHRcdGtzdV9oYW5kbGVfZXhlY3ZlYXQoJmZkLCAmZmlsZW5hbWUsICZhcmd2LCAmZW52cCwgJmZsYWdzKTtcblx0ZWxzZVxuXHRcdGtzdV9oYW5kbGVfZXhlY3ZlYXRfc3Vjb21wYXQoJmZkLCAmZmlsZW5hbWUsICZhcmd2LCAmZW52cCwgJmZsYWdzKTtcbiNlbmRpZiIpCl0pCgpwYXRjaF9maWxlKCJmcy9vcGVuLmMiLCBbCiAgICAociIoI2luY2x1ZGUgPGxpbnV4L2ZzXC5oPikiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5leHRlcm4gaW50IGtzdV9oYW5kbGVfZmFjY2Vzc2F0KGludCAqZGZkLCBjb25zdCBjaGFyIF9fdXNlciAqKmZpbGVuYW1lX3VzZXIsIGludCAqbW9kZSwgaW50ICpmbGFncyk7XG4jZW5kaWYiKSwKICAgIChyIihTWVNDQUxMX0RFRklORTNcKGZhY2Nlc3NhdCwgaW50LCBkZmQsIGNvbnN0IGNoYXIgX191c2VyIFwqLCBmaWxlbmFtZSwgaW50LCBtb2RlXClccypceykiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5cdGtzdV9oYW5kbGVfZmFjY2Vzc2F0KCZkZmQsICZmaWxlbmFtZSwgJm1vZGUsIE5VTEwpO1xuI2VuZGlmIikKXSkKCnBhdGNoX2ZpbGUoImZzL3JlYWRfd3JpdGUuYyIsIFsKICAgIChyIigjaW5jbHVkZSA8bGludXgvZnNcLmg+KSIsCiAgICAgInJcMVxuI2lmZGVmIENPTkZJR19LU1VcbmV4dGVybiBib29sIGtzdV92ZnNfcmVhZF9ob29rIF9fcmVhZF9tb3N0bHk7XG5leHRlcm4gaW50IGtzdV9oYW5kbGVfdmZzX3JlYWQoc3RydWN0IGZpbGUgKipmaWxlX3B0ciwgY2hhciBfX3VzZXIgKipidWZfcHRyLCBzaXplX3QgKmNvdW50X3B0ciwgbG9mZl90ICoqcG9zKTtcbiNlbmRpZiIpLAogICAgKHIiKHNzaXplX3QgdmZzX3JlYWRcKHN0cnVjdCBmaWxlIFwqZmlsZSwgY2hhciBfX3VzZXIgXCpidWYsIHNpemVfdCBjb3VudCwgbG9mZl90IFwqcG9zXClccypceykiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5cdGlmICh1bmxpa2VseShrc3VfdmZzX3JlYWRfaG9vaykpXG5cdFx0a3N1X2hhbmRsZV92ZnNfcmVhZCgmZmlsZSwgJmJ1ZiwgJmNvdW50LCAmcG9zKTtcbiNlbmRpZiIpCl0pCgpwYXRjaF9maWxlKCJmcy9zdGF0LmMiLCBbCiAgICAociIoI2luY2x1ZGUgPGxpbnV4L2ZzXC5oPikiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5leHRlcm4gaW50IGtzdV9oYW5kbGVfc3RhdChpbnQgKmRmZCwgY29uc3QgY2hhciBfX3VzZXIgKipmaWxlbmFtZV91c2VyLCBpbnQgKmZsYWdzKTtcbiNlbmRpZiIpLAogICAgKHIiKGludCB2ZnNfc3RhdHhcKGludCBkZmQsIGNvbnN0IGNoYXIgX191c2VyIFwqZmlsZW5hbWUsIGludCBmbGFncyxccypzdHJ1Y3Qga3N0YXQgXCpzdGF0LCB1MzIgcmVxdWVzdF9tYXNrXClccypceykiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5cdGtzdV9oYW5kbGVfc3RhdCgmZGZkLCAmZmlsZW5hbWUsICZmbGFncyk7XG4jZW5kaWYiKQpdKQoKcGF0Y2hfZmlsZSgiZHJpdmVycy9pbnB1dC9pbnB1dC5jIiwgWwogICAgKHIiKCNpbmNsdWRlIDxsaW51eC9pbnB1dFwuaD4pIiwKICAgICAiclwxXG4jaWZkZWYgQ09ORklHX0tTVVxuZXh0ZXJuIGJvb2wga3N1X2lucHV0X2hvb2sgX19yZWFkX21vc3RseTtcbmV4dGVybiBpbnQga3N1X2hhbmRsZV9pbnB1dF9oYW5kbGVfZXZlbnQodW5zaWduZWQgaW50ICp0eXBlLCB1bnNpZ25lZCBpbnQgKmNvZGUsIGludCAqdmFsdWUpO1xuI2VuZGlmIiksCiAgICAociIoKHZvaWQgaW5wdXRfZXZlbnRcKHN0cnVjdCBpbnB1dF9kZXYgXCp2ZXYsXHMqdW5zaWduZWQgaW50IHR5cGUsIHVuc2lnbmVkIGludCBjb2RlLCBpbnQgdmFsdWVcKVxzKlx7KSIsCiAgICAgInJcMVxuI2lmZGVmIENPTkZJR19LU1Vcblx0aWYgKHVubGlrZWx5KGtzdV9pbnB1dF9ob29rKSlcblx0XHRrc3VfaGFuZGxlX2lucHV0X2hhbmRsZV9ldmVudCgmdHlwZSwgJmNvZGUsICZ2YWx1ZSk7XG4jZW5kaWYiKQpdKQoKcGF0Y2hfZmlsZSgic2VjdXJpdHkvc2VsaW51eC9ob29rcy5jIiwgWwogICAgKHIiKCNpbmNsdWRlIDxsaW51eC9sc21faG9va3NcLmg+KSIsCiAgICAgInJcMVxuI2lmZGVmIENPTkZJR19LU1VcbmV4dGVybiBpbnQga3N1X2hhbmRsZV9zZXR1aWQoc3RydWN0IGNyZWQgKm5ldywgY29uc3Qgc3RydWN0IGNyZWQgKm9sZCk7XG4jZW5kaWYiKSwKICAgIChyIihzdGF0aWMgaW50IHNlbGludXhfdGFza19maXhfc2V0dWlkXChzdHJ1Y3QgY3JlZCBcKm5ldywgY29uc3Qgc3RydWN0IGNyZWQgXCpvbGQsXHMqaW50IGZsYWdzXClccypceykiLAogICAgICJyXDFcbiNpZmRlZiBDT05GSUdfS1NVXG5cdGtzdV9oYW5kbGVfc2V0dWlkKG5ldywgb2xkKTtcbiNlbmRpZiIpCl0pCg==" | base64 -d | python3
+
+          cat << 'PYEOF' > patch_ksu.py
+          import os, re
+
+          def patch_file(path, replacements):
+              if not os.path.exists(path):
+                  print("Uyari: bulunamadi ->", path)
+                  return
+              with open(path, "r") as f:
+                  content = f.read()
+              orig = content
+              for pattern, repl in replacements:
+                  content, count = re.subn(pattern, repl, content, count=1, flags=re.MULTILINE)
+                  if count == 0:
+                      print("Uyari: desen eslesmedi ->", path, "|", pattern[:35])
+              if content != orig:
+                  with open(path, "w") as f:
+                      f.write(content)
+                  print("Basariyla yamalandi ->", path)
+
+          # 1. kernel/reboot.c
+          patch_file("kernel/reboot.c", [
+              (r"(#include <linux/reboot\.h>)",
+               r"\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);\n#endif"),
+              (r"(SYSCALL_DEFINE4\s*\(\s*reboot\b[^{]*\{)",
+               r"\1\n#ifdef CONFIG_KSU\n\tksu_handle_sys_reboot(magic1, magic2, cmd, &arg);\n#endif")
+          ])
+
+          # 2. fs/exec.c
+          patch_file("fs/exec.c", [
+              (r"(#include <linux/fs\.h>)",
+               r"\1\n#ifdef CONFIG_KSU\nextern bool ksu_execveat_hook __read_mostly;\nextern int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);\nextern int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);\n#endif"),
+              (r"(static\s+int\s+do_execveat_common\s*\([^{]*\{)",
+               r"\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_execveat_hook))\n\t\tksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);\n\telse\n\t\tksu_handle_execveat_sucompat(&fd, &filename, &argv, &envp, &flags);\n#endif")
+          ])
+
+          # 3. fs/open.c
+          patch_file("fs/open.c", [
+              (r"(#include <linux/fs\.h>)",
+               r"\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *flags);\n#endif"),
+              (r"(SYSCALL_DEFINE3\s*\(\s*faccessat\b[^{]*\{)",
+               r"\1\n#ifdef CONFIG_KSU\n\tksu_handle_faccessat(&dfd, &filename, &mode, NULL);\n#endif")
+          ])
+
+          # 4. fs/read_write.c
+          patch_file("fs/read_write.c", [
+              (r"(#include <linux/fs\.h>)",
+               r"\1\n#ifdef CONFIG_KSU\nextern bool ksu_vfs_read_hook __read_mostly;\nextern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr, size_t *count_ptr, loff_t **pos);\n#endif"),
+              (r"(ssize_t\s+vfs_read\s*\([^{]*\{)",
+               r"\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_vfs_read_hook))\n\t\tksu_handle_vfs_read(&file, &buf, &count, &pos);\n#endif")
+          ])
+
+          # 5. fs/stat.c
+          patch_file("fs/stat.c", [
+              (r"(#include <linux/fs\.h>)",
+               r"\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);\n#endif"),
+              (r"(int\s+vfs_statx\s*\([^{]*\{)",
+               r"\1\n#ifdef CONFIG_KSU\n\tksu_handle_stat(&dfd, &filename, &flags);\n#endif")
+          ])
+
+          # 6. drivers/input/input.c
+          patch_file("drivers/input/input.c", [
+              (r"(#include <linux/input\.h>)",
+               r"\1\n#ifdef CONFIG_KSU\nextern bool ksu_input_hook __read_mostly;\nextern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);\n#endif"),
+              (r"(void\s+input_event\s*\([^{]*\{)",
+               r"\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_input_hook))\n\t\tksu_handle_input_handle_event(&type, &code, &value);\n#endif")
+          ])
+
+          # 7. security/selinux/hooks.c
+          patch_file("security/selinux/hooks.c", [
+              (r"(#include <linux/lsm_hooks\.h>)",
+               r"\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_setuid(struct cred *new, const struct cred *old);\n#endif"),
+              (r"(static\s+int\s+selinux_task_fix_setuid\s*\([^{]*\{)",
+               r"\1\n#ifdef CONFIG_KSU\n\tksu_handle_setuid(new, old);\n#endif")
+          ])
+          PYEOF
+
+          python3 patch_ksu.py
+          rm -f patch_ksu.py
 
       - name: Compile Kernel
         run: |
