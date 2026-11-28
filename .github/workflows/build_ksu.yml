@@ -41,6 +41,97 @@ jobs:
 
           # Linux 4.14.357-openela'da struct cred->usage atomic_long_t oldugu icin get_cred_rcu duzeltmesi
           sed -i 's/atomic_inc_not_zero(&nonconst_cred->usage)/atomic_long_inc_not_zero(\&nonconst_cred->usage)/g' kernel/Makefile
+
+          # KernelSU-Next v1.1.1 Manager uyumlulugu (imza + KSU_VERSION=12851 + prctl komutlari)
+          python3 - << 'KSU_NEXT_EOF'
+          # 1. kernel/apk_sign.c: KernelSU-Next (0x3e6) imzasini ekle
+          with open("kernel/apk_sign.c", "r") as f:
+              s = f.read()
+          target_sig = 'check_v2_signature(path, EXPECTED_SIZE, EXPECTED_HASH) ||'
+          assert target_sig in s, "apk_sign.c target_sig bulunamadi"
+          s = s.replace(
+              target_sig,
+              target_sig + '\n\t\t\tcheck_v2_signature(path, 0x3e6, "79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7") || // KernelSU-Next',
+              1,
+          )
+          with open("kernel/apk_sign.c", "w") as f:
+              f.write(s)
+
+          # 2. kernel/Makefile: KSU_VERSION=12851 (KernelSU-Next v1.1.1 MINIMAL_SUPPORTED_KERNEL=12797)
+          with open("kernel/Makefile", "r") as f:
+              m = f.read()
+          target_ver = '$(eval KSU_VERSION=$(shell expr 10000 + $(KSU_GIT_VERSION) + 200))'
+          assert target_ver in m, "Makefile KSU_VERSION satiri bulunamadi"
+          m = m.replace(target_ver, 'KSU_VERSION := 12851', 1)
+          with open("kernel/Makefile", "w") as f:
+              f.write(m)
+
+          # 3. kernel/ksu.h: KernelSU-Next v1.1.1 ek prctl komut tanimlari
+          with open("kernel/ksu.h", "r") as f:
+              h = f.read()
+          target_cmd = '#define CMD_UID_SHOULD_UMOUNT 13'
+          assert target_cmd in h, "ksu.h CMD_UID_SHOULD_UMOUNT bulunamadi"
+          h = h.replace(
+              target_cmd,
+              target_cmd + '\n#define CMD_IS_SU_ENABLED 14\n#define CMD_ENABLE_SU 15\n#define CMD_GET_MANAGER_UID 16\n#define CMD_HOOK_MODE 0xC0DEAD1A',
+              1,
+          )
+          with open("kernel/ksu.h", "w") as f:
+              f.write(h)
+
+          # 4. kernel/core_hook.c: CMD_GET_MANAGER_UID, CMD_HOOK_MODE, CMD_IS_SU_ENABLED, CMD_ENABLE_SU
+          with open("kernel/core_hook.c", "r") as f:
+              c = f.read()
+          target_hook = '\tif (arg2 == CMD_REPORT_EVENT) {'
+          assert target_hook in c, "core_hook.c CMD_REPORT_EVENT bulunamadi"
+          extra_cmds = '''\tif (arg2 == CMD_GET_MANAGER_UID) {
+          \t\tuid_t manager_uid = ksu_get_manager_uid();
+          \t\tif (copy_to_user((void __user *)arg3, &manager_uid, sizeof(manager_uid))) {
+          \t\t\tpr_err("get manager uid failed\\n");
+          \t\t}
+          \t\tif (copy_to_user(result, &reply_ok, sizeof(reply_ok))) {
+          \t\t\tpr_err("prctl reply error, cmd: %lu\\n", arg2);
+          \t\t}
+          \t\treturn 0;
+          \t}
+
+          \tif (arg2 == CMD_HOOK_MODE) {
+          \t\tconst char *mode = "Manual";
+          \t\tif (copy_to_user((void __user *)arg3, mode, strlen(mode) + 1)) {
+          \t\t\tpr_info("hook: copy_to_user() failed\\n");
+          \t\t}
+          \t\tif (copy_to_user(result, &reply_ok, sizeof(reply_ok))) {
+          \t\t\tpr_err("prctl reply error, cmd: %lu\\n", arg2);
+          \t\t}
+          \t\treturn 0;
+          \t}
+
+          \tif (arg2 == CMD_IS_SU_ENABLED) {
+          \t\tbool enabled = true;
+          \t\tif (copy_to_user((void __user *)arg3, &enabled, sizeof(enabled))) {
+          \t\t\tpr_err("copy su compat failed\\n");
+          \t\t\treturn 0;
+          \t\t}
+          \t\tif (copy_to_user(result, &reply_ok, sizeof(reply_ok))) {
+          \t\t\tpr_err("prctl reply error, cmd: %lu\\n", arg2);
+          \t\t}
+          \t\treturn 0;
+          \t}
+
+          \tif (arg2 == CMD_ENABLE_SU) {
+          \t\tif (copy_to_user(result, &reply_ok, sizeof(reply_ok))) {
+          \t\t\tpr_err("prctl reply error, cmd: %lu\\n", arg2);
+          \t\t}
+          \t\treturn 0;
+          \t}
+
+          '''
+          c = c.replace(target_hook, extra_cmds + target_hook, 1)
+          with open("kernel/core_hook.c", "w") as f:
+              f.write(c)
+
+          print("KernelSU-Next v1.1.1 uyumluluk yamalari basariyla uygulandi!")
+          KSU_NEXT_EOF
           cd ..
 
           echo "=== KernelSU SUSFS Kconfig kontrolu ==="
