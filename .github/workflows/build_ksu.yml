@@ -36,6 +36,8 @@ jobs:
           patch -p1 --forward < 50_add_susfs_in_kernel-4.14.patch || true
 
           python3 - << 'PYEOF'
+          import os
+
           # 1. fs/proc/task_mmu.c düzeltmesi
           with open("fs/proc/task_mmu.c", "r") as f:
               txt = f.read()
@@ -157,11 +159,21 @@ jobs:
               with open(sh_path, "w") as f:
                   f.write(sh)
 
+          # 4. 4.14 çekirdeği için linux/pgtable.h -> asm/pgtable.h dönüşümü
+          for root, _, files in os.walk("drivers/kernelsu", followlinks=True):
+              for fn in files:
+                  if fn.endswith((".c", ".h")):
+                      p = os.path.join(root, fn)
+                      with open(p, "r") as f:
+                          content = f.read()
+                      if "#include <linux/pgtable.h>" in content:
+                          content = content.replace("#include <linux/pgtable.h>", "#include <asm/pgtable.h>")
+                          with open(p, "w") as f:
+                              f.write(content)
+
           print("Tum SUSFS .rej bloklari ve 4.14 duzeltmeleri basariyla uygulandi!")
           PYEOF
 
-          echo "=== syscall_hook.h ilk 20 satir ==="
-          head -n 20 drivers/kernelsu/hook/syscall_hook.h
           rm -f fs/namespace.c.rej fs/proc/task_mmu.c.rej
 
       - name: Download AOSP Clang 22.0.2 (r596125)
