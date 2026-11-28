@@ -25,15 +25,33 @@ jobs:
 
       - name: Integrate KernelSU-Next
         run: |
-       curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy_susfs
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy_susfs
 
       - name: Apply SUSFS 4.14 Patch
         run: |
-       git clone --depth=1 -b kernel-4.14 https://gitlab.com/simonpunk/susfs4ksu.git ../susfs4ksu
-       cp -r ../susfs4ksu/kernel_patches/fs/* fs/
-       cp -r ../susfs4ksu/kernel_patches/include/linux/* include/linux/
-       cp ../susfs4ksu/kernel_patches/50_add_susfs_in_kernel-4.14.patch .
-       patch -p1 < 50_add_susfs_in_kernel-4.14.patch
+          git clone --depth=1 -b kernel-4.14 https://gitlab.com/simonpunk/susfs4ksu.git ../susfs4ksu
+          cp -r ../susfs4ksu/kernel_patches/fs/* fs/
+          cp -r ../susfs4ksu/kernel_patches/include/linux/* include/linux/
+          cp ../susfs4ksu/kernel_patches/50_add_susfs_in_kernel-4.14.patch .
+          patch -p1 < 50_add_susfs_in_kernel-4.14.patch
+
+      - name: Download AOSP Clang 22.0.2 (r596125)
+        run: |
+          mkdir -p toolchain
+          git clone --depth=1 --filter=blob:none --sparse -b main \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 toolchain_repo
+          cd toolchain_repo
+          if git ls-tree --name-only HEAD | grep -qx "clang-r596125"; then
+            CLANG_DIR="clang-r596125"
+          else
+            CLANG_DIR=$(git ls-tree --name-only HEAD | grep -E "^clang-r[0-9]+" | sort -V | tail -n 1)
+          fi
+          git sparse-checkout set "$CLANG_DIR"
+          cd ..
+          mv "toolchain_repo/$CLANG_DIR" toolchain/clang
+          rm -rf toolchain_repo
+          ./toolchain/clang/bin/clang --version
+
       - name: Compile KernelSU-Next Kernel
         run: |
           export PATH="$PWD/toolchain/clang/bin:$PATH"
