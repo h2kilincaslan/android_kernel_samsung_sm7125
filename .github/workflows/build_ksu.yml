@@ -1,7 +1,12 @@
-name: Build A52 4G Kernel with KernelSU-Next
+name: Build A52 4G boot.img & Odin boot.tar (KernelSU-Next)
 
 on:
   workflow_dispatch:
+    inputs:
+      boot_img_url:
+        description: 'Orijinal boot.img doğrudan indirme bağlantısı (GitHub Release URL)'
+        required: true
+        type: string
 
 jobs:
   build:
@@ -134,48 +139,38 @@ jobs:
             OBJDUMP=llvm-objdump \
             STRIP=llvm-strip
 
-      - name: Package with AnyKernel3
+      - name: Repack boot.img & Create Odin boot.tar
         run: |
-          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
+          # Orijinal boot.img dosyasini indir
+          curl -L "${{ github.event.inputs.boot_img_url }}" -o stock_boot.img
 
-          # Sadece cekirdek imajini kopyala, orijinal dtb korunacak
+          # Resmi AOSP mkbootimg araclarini cek
+          git clone --depth=1 https://android.googlesource.com/platform/system/tools/mkbootimg mkbootimg_tools
+
+          # Orijinal boot.img'yi ac ve birebir ayni parametreleri kaydet
+          mkdir -p unpacked
+          MKBOOTIMG_ARGS=$(python3 mkbootimg_tools/unpack_bootimg.py --boot_img stock_boot.img --out unpacked --format=mkbootimg)
+
+          # Sadece cekirdek imajini (Image.gz) yenisiyle degistir
           if [ -f out/arch/arm64/boot/Image.gz ]; then
-            cp out/arch/arm64/boot/Image.gz AnyKernel3/
+            cp out/arch/arm64/boot/Image.gz unpacked/kernel
           else
-            cp out/arch/arm64/boot/Image AnyKernel3/
+            cp out/arch/arm64/boot/Image unpacked/kernel
           fi
 
-          cat << 'EOF' > AnyKernel3/anykernel.sh
-          ### AnyKernel3 Ramdisk Mod Script
-          properties() { '
-          kernel.string=LineageOS-24-KernelSU-Next-a52q
-          do.devicecheck=1
-          do.modules=0
-          do.systemless=1
-          do.cleanup=1
-          do.cleanuponabort=0
-          device.name1=a52q
-          device.name2=a52qnsxx
-          supported.versions=
-          supported.patchlevels=
-          '; }
+          # Orijinal ramdisk, dtb ve cmdline ile yeni boot.img olustur
+          mkdir -p release_out
+          eval python3 mkbootimg_tools/mkbootimg.py $MKBOOTIMG_ARGS -o release_out/boot.img
 
-          BLOCK=/dev/block/by-name/boot;
-          IS_SLOT_DEVICE=0;
-          RAMDISK_COMPRESSION=auto;
-          PATCH_VBMETA_FLAG=auto;
+          # Odin icin ustar formatinda boot.tar olustur
+          cd release_out
+          tar -H ustar -cvf boot.tar boot.img
+          ls -lh boot.img boot.tar
 
-          . tools/ak3-core.sh;
-
-          split_boot;
-          flash_boot;
-          EOF
-
-          cd AnyKernel3
-          zip -r9 ../A52_4G_Lineage24_KernelSU_Next.zip * -x .git README.md *placeholder
-
-      - name: Upload Kernel Zip
+      - name: Upload boot.img and boot.tar
         uses: actions/upload-artifact@v4
         with:
-          name: A52-4G-KernelSU-Next
-          path: A52_4G_Lineage24_KernelSU_Next.zip
+          name: A52-4G-KernelSU-Next-Boot
+          path: |
+            release_out/boot.img
+            release_out/boot.tar
