@@ -23,84 +23,9 @@ jobs:
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 toolchain/gcc64
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 toolchain/gcc32
 
-      - name: Integrate KernelSU-Next & Apply Manual Hooks
+      - name: Integrate KernelSU-Next (Legacy)
         run: |
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
-
-          cat << 'PYEOF' > patch_ksu.py
-          import os, re
-
-          def patch_file(path, replacements):
-              if not os.path.exists(path):
-                  print("Uyari: bulunamadi ->", path)
-                  return
-              with open(path, "r") as f:
-                  content = f.read()
-              orig = content
-              for pattern, repl in replacements:
-                  content, count = re.subn(pattern, repl, content, count=1, flags=re.MULTILINE)
-                  if count == 0:
-                      print("Uyari: desen eslesmedi ->", path, "|", pattern[:35])
-              if content != orig:
-                  with open(path, "w") as f:
-                      f.write(content)
-                  print("Basariyla yamalandi ->", path)
-
-          # 1. kernel/reboot.c
-          patch_file("kernel/reboot.c", [
-              (r"(#include <linux/reboot\.h>)",
-               r"\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);\n#endif"),
-              (r"(SYSCALL_DEFINE4\s*\(\s*reboot\b[^{]*\{)",
-               r"\1\n#ifdef CONFIG_KSU\n\tksu_handle_sys_reboot(magic1, magic2, cmd, &arg);\n#endif")
-          ])
-
-          # 2. fs/exec.c
-          patch_file("fs/exec.c", [
-              (r"(static\s+int\s+do_execveat_common\s*\([^{]*\{)",
-               r"#ifdef CONFIG_KSU\nextern bool ksu_execveat_hook __read_mostly;\nextern int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);\nextern int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);\n#endif\n\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_execveat_hook))\n\t\tksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);\n\telse\n\t\tksu_handle_execveat_sucompat(&fd, &filename, &argv, &envp, &flags);\n#endif")
-          ])
-
-          # 3. fs/open.c
-          patch_file("fs/open.c", [
-              (r"(#include <linux/fs\.h>)",
-               r"\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *flags);\n#endif"),
-              (r"(SYSCALL_DEFINE3\s*\(\s*faccessat\b[^{]*\{)",
-               r"\1\n#ifdef CONFIG_KSU\n\tksu_handle_faccessat(&dfd, &filename, &mode, NULL);\n#endif")
-          ])
-
-          # 4. fs/read_write.c
-          patch_file("fs/read_write.c", [
-              (r"(#include <linux/fs\.h>)",
-               r"\1\n#ifdef CONFIG_KSU\nextern bool ksu_vfs_read_hook __read_mostly;\nextern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr, size_t *count_ptr, loff_t **pos);\n#endif"),
-              (r"(ssize_t\s+vfs_read\s*\([^{]*\{)",
-               r"\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_vfs_read_hook))\n\t\tksu_handle_vfs_read(&file, &buf, &count, &pos);\n#endif")
-          ])
-
-          # 5. fs/stat.c
-          patch_file("fs/stat.c", [
-              (r"(#include <linux/fs\.h>)",
-               r"\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);\n#endif"),
-              (r"(int\s+vfs_statx\s*\([^{]*\{)",
-               r"\1\n#ifdef CONFIG_KSU\n\tksu_handle_stat(&dfd, &filename, &flags);\n#endif")
-          ])
-
-          # 6. drivers/input/input.c
-          patch_file("drivers/input/input.c", [
-              (r"(void\s+input_event\s*\([^{]*\{)",
-               r"#ifdef CONFIG_KSU\nextern bool ksu_input_hook __read_mostly;\nextern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);\n#endif\n\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_input_hook))\n\t\tksu_handle_input_handle_event(&type, &code, &value);\n#endif")
-          ])
-
-          # 7. security/selinux/hooks.c
-          patch_file("security/selinux/hooks.c", [
-              (r"(#include <linux/lsm_hooks\.h>)",
-               r"\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_setuid(struct cred *new, const struct cred *old);\n#endif"),
-              (r"(static\s+int\s+selinux_task_fix_setuid\s*\([^{]*\{)",
-               r"\1\n#ifdef CONFIG_KSU\n\tksu_handle_setuid(new, old);\n#endif")
-          ])
-          PYEOF
-
-          python3 patch_ksu.py
-          rm -f patch_ksu.py
 
       - name: Compile Kernel
         run: |
@@ -113,9 +38,11 @@ jobs:
 
           make O=out vendor/lineage-a52q_defconfig
 
+          # Manuel yama yerine KernelSU-Next yerlesik Syscall Table Hook modunu ac
           ./scripts/config --file out/.config \
             -e KSU \
-            -e KSU_MANUAL_HOOK \
+            -e KSU_SYSCALL_TABLE_HOOK \
+            -d KSU_MANUAL_HOOK \
             -d KSU_KPROBES_HOOK \
             -d KSU_DEBUG
 
@@ -135,20 +62,13 @@ jobs:
 
       - name: Package with AnyKernel3
         run: |
-          echo "--- Derlenen Boot Dosyalari ---"
-          ls -la out/arch/arm64/boot/
-
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
 
-          if [ -f out/arch/arm64/boot/Image.gz-dtb ]; then
-            cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
+          # Sadece cekirdek imajini kopyala, cihazdaki orijinal dtb korunacak
+          if [ -f out/arch/arm64/boot/Image.gz ]; then
+            cp out/arch/arm64/boot/Image.gz AnyKernel3/
           else
-            cp out/arch/arm64/boot/Image.gz AnyKernel3/ || cp out/arch/arm64/boot/Image AnyKernel3/
-            if [ -f out/arch/arm64/boot/dtb ]; then
-              cp out/arch/arm64/boot/dtb AnyKernel3/
-            elif [ -f out/arch/arm64/boot/dts/qcom/atoll-ab-idp.dtb ]; then
-              cp out/arch/arm64/boot/dts/qcom/atoll-ab-idp.dtb AnyKernel3/dtb
-            fi
+            cp out/arch/arm64/boot/Image AnyKernel3/
           fi
 
           cat << 'EOF' > AnyKernel3/anykernel.sh
