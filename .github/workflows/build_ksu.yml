@@ -26,9 +26,70 @@ jobs:
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 toolchain/gcc64
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 toolchain/gcc32
 
-      - name: Integrate KernelSU-Next (Legacy 4.14)
+      - name: Integrate KernelSU-Next & Apply Manual Hooks
         run: |
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+          
+          # KernelSU-Next 4.14 Manuel Hook Yamasi (Python ile guvenli enjeksiyon)
+          python3 - << 'EOF'
+          import os, re
+
+          def patch_file(path, replacements):
+              if not os.path.exists(path):
+                  print(f"Uyari: {path} bulunamadi")
+                  return
+              with open(path, "r") as f:
+                  content = f.read()
+              orig = content
+              for pattern, repl in replacements:
+                  content, count = re.subn(pattern, repl, content, count=1, flags=re.MULTILINE)
+                  if count == 0:
+                      print(f"Uyari: {path} icinde desen eslesmedi: {pattern[:40]}")
+              if content != orig:
+                  with open(path, "w") as f:
+                      f.write(content)
+                  print(f"Basariyla yamalandi: {path}")
+
+          # 1. fs/exec.c
+          patch_file("fs/exec.c", [
+              (r'(#include <linux/fs\.h>)',
+               r'\1\n#ifdef CONFIG_KSU\nextern bool ksu_execveat_hook __read_mostly;\nextern int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);\nextern int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags);\n#endif'),
+              (r'(static int do_execveat_common\(int fd, struct filename \*filename,\s*struct user_arg_ptr argv,\s*struct user_arg_ptr envp,\s*int flags\)\s*\{)',
+               r'\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_execveat_hook))\n\t\tksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);\n\telse\n\t\tksu_handle_execveat_sucompat(&fd, &filename, &argv, &envp, &flags);\n#endif')
+          ])
+
+          # 2. fs/open.c
+          patch_file("fs/open.c", [
+              (r'(#include <linux/fs\.h>)',
+               r'\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *flags);\n#endif'),
+              (r'(SYSCALL_DEFINE3\(faccessat, int, dfd, const char __user \*, filename, int, mode\)\s*\{)',
+               r'\1\n#ifdef CONFIG_KSU\n\tksu_handle_faccessat(&dfd, &filename, &mode, NULL);\n#endif')
+          ])
+
+          # 3. fs/read_write.c
+          patch_file("fs/read_write.c", [
+              (r'(#include <linux/fs\.h>)',
+               r'\1\n#ifdef CONFIG_KSU\nextern bool ksu_vfs_read_hook __read_mostly;\nextern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr, size_t *count_ptr, loff_t **pos);\n#endif'),
+              (r'(ssize_t vfs_read\(struct file \*file, char __user \*buf, size_t count, loff_t \*pos\)\s*\{)',
+               r'\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_vfs_read_hook))\n\t\tksu_handle_vfs_read(&file, &buf, &count, &pos);\n#endif')
+          ])
+
+          # 4. fs/stat.c
+          patch_file("fs/stat.c", [
+              (r'(#include <linux/fs\.h>)',
+               r'\1\n#ifdef CONFIG_KSU\nextern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);\n#endif'),
+              (r'(int vfs_statx\(int dfd, const char __user \*filename, int flags,\s*struct kstat \*stat, u32 request_mask\)\s*\{)',
+               r'\1\n#ifdef CONFIG_KSU\n\tksu_handle_stat(&dfd, &filename, &flags);\n#endif')
+          ])
+
+          # 5. drivers/input/input.c
+          patch_file("drivers/input/input.c", [
+              (r'(#include <linux/input\.h>)',
+               r'\1\n#ifdef CONFIG_KSU\nextern bool ksu_input_hook __read_mostly;\nextern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);\n#endif'),
+              (r'(void input_event\(struct input_dev \*dev,\s*unsigned int type, unsigned int code, int value\)\s*\{)',
+               r'\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_input_hook))\n\t\tksu_handle_input_handle_event(&type, &code, &value);\n#endif')
+          ])
+          EOF
 
       - name: Compile Kernel
         run: |
