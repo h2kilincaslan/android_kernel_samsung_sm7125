@@ -171,6 +171,17 @@ jobs:
                           with open(p, "w") as f:
                               f.write(content)
 
+          # 5. 4.14 çekirdeği için patch_memory.c uyumluluk düzeltmesi
+          pm_path = "drivers/kernelsu/hook/arm64/patch_memory.c"
+          if os.path.exists(pm_path):
+              with open(pm_path, "r") as f:
+                  pm = f.read()
+              pm = pm.replace("__pte_to_phys(*pte)", "((phys_addr_t)pte_pfn(*pte) << PAGE_SHIFT)")
+              pm = pm.replace("copy_to_kernel_nofault(", "probe_kernel_write(")
+              pm = pm.replace("__flush_icache_range(", "flush_icache_range(")
+              with open(pm_path, "w") as f:
+                  f.write(pm)
+
           print("Tum SUSFS .rej bloklari ve 4.14 duzeltmeleri basariyla uygulandi!")
           PYEOF
 
