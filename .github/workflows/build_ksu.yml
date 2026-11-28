@@ -25,7 +25,14 @@ jobs:
 
       - name: Integrate KernelSU-Next
         run: |
-          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy_susfs
+          BRANCH=$(git ls-remote --heads https://github.com/KernelSU-Next/KernelSU-Next.git | awk '{print $2}' | sed 's|refs/heads/||' | grep -iE 'legacy.*susfs|susfs.*legacy' | head -n 1)
+          if [ -z "$BRANCH" ]; then
+            echo "HATA: legacy+susfs dali bulunamadi! Depodaki mevcut dallar:"
+            git ls-remote --heads https://github.com/KernelSU-Next/KernelSU-Next.git | awk '{print $2}' | sed 's|refs/heads/||'
+            exit 1
+          fi
+          echo "Bulunan dal: $BRANCH"
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s "$BRANCH"
 
       - name: Apply SUSFS 4.14 Patch
         run: |
@@ -36,8 +43,6 @@ jobs:
           patch -p1 --forward < 50_add_susfs_in_kernel-4.14.patch || true
 
           python3 - << 'PYEOF'
-          import os
-
           # 1. fs/proc/task_mmu.c düzeltmesi
           with open("fs/proc/task_mmu.c", "r") as f:
               txt = f.read()
@@ -53,7 +58,6 @@ jobs:
           with open("fs/namespace.c", "r") as f:
               ns = f.read()
 
-          # Blok 1: Header ve tanımlamalar
           if "susfs_mnt_id_ida" not in ns:
               a1 = '#include "pnode.h"'
               assert a1 in ns, "namespace.c pnode.h bulunamadi"
@@ -90,7 +94,6 @@ jobs:
           #endif'''
               ns = ns.replace(a2, defs, 1)
 
-          # Blok 2: clone_mnt()
           if "bypass_orig_flow:" not in ns:
               a3 = "\tmnt = alloc_vfsmnt(old->mnt_devname);"
               assert a3 in ns, "namespace.c alloc_vfsmnt bulunamadi"
@@ -124,7 +127,6 @@ jobs:
           #endif'''
               ns = ns.replace(a3, clone_patch, 1)
 
-          # Blok 3: copy_mnt_ns()
           if "CL_ZYGOTE_COPY_MNT_NS;" not in ns:
               a4 = "\tnew = copy_tree(old, old->mnt.mnt_root, copy_flags);"
               assert a4 in ns, "namespace.c copy_tree bulunamadi"
@@ -140,49 +142,7 @@ jobs:
           with open("fs/namespace.c", "w") as f:
               f.write(ns)
 
-          # 3. 4.14 çekirdeği için syscall_fn_t tanımı
-          sh_path = "drivers/kernelsu/hook/syscall_hook.h"
-          with open(sh_path, "r") as f:
-              sh = f.read()
-          if "KSU_CUSTOM_SYSCALL_FN_T_FIX" not in sh:
-              anchor = "extern syscall_fn_t *ksu_syscall_table;"
-              assert anchor in sh, "syscall_hook.h anchor bulunamadi"
-              fix = (
-                  "/* KSU_CUSTOM_SYSCALL_FN_T_FIX */\n"
-                  "#include <linux/version.h>\n"
-                  "#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)\n"
-                  "#include <linux/ptrace.h>\n"
-                  "typedef long (*syscall_fn_t)(const struct pt_regs *regs);\n"
-                  "#endif\n\n" + anchor
-              )
-              sh = sh.replace(anchor, fix, 1)
-              with open(sh_path, "w") as f:
-                  f.write(sh)
-
-          # 4. 4.14 çekirdeği için linux/pgtable.h -> asm/pgtable.h dönüşümü
-          for root, _, files in os.walk("drivers/kernelsu", followlinks=True):
-              for fn in files:
-                  if fn.endswith((".c", ".h")):
-                      p = os.path.join(root, fn)
-                      with open(p, "r") as f:
-                          content = f.read()
-                      if "#include <linux/pgtable.h>" in content:
-                          content = content.replace("#include <linux/pgtable.h>", "#include <asm/pgtable.h>")
-                          with open(p, "w") as f:
-                              f.write(content)
-
-          # 5. 4.14 çekirdeği için patch_memory.c uyumluluk düzeltmesi
-          pm_path = "drivers/kernelsu/hook/arm64/patch_memory.c"
-          if os.path.exists(pm_path):
-              with open(pm_path, "r") as f:
-                  pm = f.read()
-              pm = pm.replace("__pte_to_phys(*pte)", "((phys_addr_t)pte_pfn(*pte) << PAGE_SHIFT)")
-              pm = pm.replace("copy_to_kernel_nofault(", "probe_kernel_write(")
-              pm = pm.replace("__flush_icache_range(", "flush_icache_range(")
-              with open(pm_path, "w") as f:
-                  f.write(pm)
-
-          print("Tum SUSFS .rej bloklari ve 4.14 duzeltmeleri basariyla uygulandi!")
+          print("Tum SUSFS .rej bloklari basariyla uygulandi!")
           PYEOF
 
           rm -f fs/namespace.c.rej fs/proc/task_mmu.c.rej
