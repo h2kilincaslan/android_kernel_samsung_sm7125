@@ -142,10 +142,11 @@ jobs:
           sh_path = "drivers/kernelsu/hook/syscall_hook.h"
           with open(sh_path, "r") as f:
               sh = f.read()
-          if "typedef long (*syscall_fn_t)" not in sh:
+          if "KSU_CUSTOM_SYSCALL_FN_T_FIX" not in sh:
               anchor = "extern syscall_fn_t *ksu_syscall_table;"
               assert anchor in sh, "syscall_hook.h anchor bulunamadi"
               fix = (
+                  "/* KSU_CUSTOM_SYSCALL_FN_T_FIX */\n"
                   "#include <linux/version.h>\n"
                   "#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)\n"
                   "#include <linux/ptrace.h>\n"
@@ -159,6 +160,8 @@ jobs:
           print("Tum SUSFS .rej bloklari ve 4.14 duzeltmeleri basariyla uygulandi!")
           PYEOF
 
+          echo "=== syscall_hook.h ilk 20 satir ==="
+          head -n 20 drivers/kernelsu/hook/syscall_hook.h
           rm -f fs/namespace.c.rej fs/proc/task_mmu.c.rej
 
       - name: Download AOSP Clang 22.0.2 (r596125)
