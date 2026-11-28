@@ -89,10 +89,8 @@ jobs:
 
           # 6. drivers/input/input.c
           patch_file("drivers/input/input.c", [
-              (r"(#include <linux/input\.h>)",
-               r"\1\n#ifdef CONFIG_KSU\nextern bool ksu_input_hook __read_mostly;\nextern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);\n#endif"),
               (r"(void\s+input_event\s*\([^{]*\{)",
-               r"\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_input_hook))\n\t\tksu_handle_input_handle_event(&type, &code, &value);\n#endif")
+               r"#ifdef CONFIG_KSU\nextern bool ksu_input_hook __read_mostly;\nextern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);\n#endif\n\1\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_input_hook))\n\t\tksu_handle_input_handle_event(&type, &code, &value);\n#endif")
           ])
 
           # 7. security/selinux/hooks.c
