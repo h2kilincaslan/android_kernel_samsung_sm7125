@@ -29,17 +29,17 @@ jobs:
 
       - name: Apply SUSFS 4.14 Patch
         run: |
-       git clone --depth=1 -b kernel-4.14 https://gitlab.com/simonpunk/susfs4ksu.git ../susfs4ksu
-       cp -r ../susfs4ksu/kernel_patches/fs/* fs/
-       cp -r ../susfs4ksu/kernel_patches/include/linux/* include/linux/
-       cp ../susfs4ksu/kernel_patches/50_add_susfs_in_kernel-4.14.patch .
-       patch -p1 --forward < 50_add_susfs_in_kernel-4.14.patch || true
+          git clone --depth=1 -b kernel-4.14 https://gitlab.com/simonpunk/susfs4ksu.git ../susfs4ksu
+          cp -r ../susfs4ksu/kernel_patches/fs/* fs/
+          cp -r ../susfs4ksu/kernel_patches/include/linux/* include/linux/
+          cp ../susfs4ksu/kernel_patches/50_add_susfs_in_kernel-4.14.patch .
+          patch -p1 --forward < 50_add_susfs_in_kernel-4.14.patch || true
 
-       echo "=== namespace.c.rej ==="
-       cat fs/namespace.c.rej
-       echo "=== task_mmu.c.rej ==="
-       cat fs/proc/task_mmu.c.rej
-       exit 1
+          echo "=== namespace.c.rej ==="
+          cat fs/namespace.c.rej
+          echo "=== task_mmu.c.rej ==="
+          cat fs/proc/task_mmu.c.rej
+          exit 1
 
       - name: Download AOSP Clang 22.0.2 (r596125)
         run: |
