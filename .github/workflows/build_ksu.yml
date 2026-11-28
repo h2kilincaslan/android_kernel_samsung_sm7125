@@ -30,7 +30,7 @@ jobs:
           # Non-GKI (Linux 4.14) destegini geri getir (tiann/KernelSU commit 898e9d4f revert)
           curl -sSL "https://github.com/tiann/KernelSU/commit/898e9d4f8ca9b2f46b0c6b36b80a872b5b88d899.patch" -o ../revert_nongki.patch
           cd KernelSU
-          git apply -R ../revert_nongki.patch
+          git apply -R ../../revert_nongki.patch
 
           # susfs4ksu (kernel-4.14, v1.5.5) deposunu indir ve KernelSU yamasini uygula
           git clone --depth=1 -b kernel-4.14 https://gitlab.com/simonpunk/susfs4ksu.git ../../susfs4ksu
