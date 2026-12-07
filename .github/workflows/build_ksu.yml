@@ -130,6 +130,27 @@ jobs:
           with open("kernel/core_hook.c", "w") as f:
               f.write(c)
 
+          # 5. kernel/sucompat.c: 4.14.357-openela backported LSM blob stacking (selinux_inode offset = sizeof(struct rcu_head))
+          # Direct cast (struct inode_security_struct *)inode->i_security overwrites isec->list.next (+0x1c) -> devpts_pty_kill panic!
+          with open("kernel/sucompat.c", "r") as f:
+              sc = f.read()
+          target_devpts = (
+              "#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0)\n"
+              "\t\tstruct inode_security_struct *sec = selinux_inode(inode);\n"
+              "#else\n"
+              "\t\tstruct inode_security_struct *sec =\n"
+              "\t\t\t(struct inode_security_struct *)inode->i_security;\n"
+              "#endif"
+          )
+          assert target_devpts in sc, "sucompat.c ksu_handle_devpts blogu bulunamadi"
+          sc = sc.replace(
+              target_devpts,
+              "\t\tstruct inode_security_struct *sec = selinux_inode(inode);",
+              1,
+          )
+          with open("kernel/sucompat.c", "w") as f:
+              f.write(sc)
+
           print("KernelSU-Next v1.1.1 uyumluluk yamalari basariyla uygulandi!")
           KSU_NEXT_EOF
           cd ..
@@ -444,7 +465,9 @@ jobs:
             -e KSU_SUSFS_ENABLE_LOG \
             -e KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS \
             -e KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG \
-            -e KSU_SUSFS_OPEN_REDIRECT
+            -e KSU_SUSFS_OPEN_REDIRECT \
+            -d BUG_ON_DATA_CORRUPTION \
+            -d DEBUG_LIST
 
           make O=out LLVM=1 LLVM_IAS=1 olddefconfig
 
@@ -452,6 +475,7 @@ jobs:
           grep -E "^CONFIG_KSU(=|_SUSFS)" out/.config
           grep -q "^CONFIG_KSU=y" out/.config || (echo "HATA: CONFIG_KSU aktif olmadi!" && exit 1)
           grep -q "^CONFIG_KSU_SUSFS=y" out/.config || (echo "HATA: CONFIG_KSU_SUSFS aktif olmadi!" && exit 1)
+          ! grep -q "^CONFIG_DEBUG_LIST=y" out/.config || (echo "HATA: CONFIG_DEBUG_LIST hala aktif!" && exit 1)
 
           make -j$(nproc --all) O=out \
             LLVM=1 \

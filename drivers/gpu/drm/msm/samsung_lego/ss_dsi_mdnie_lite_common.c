@@ -286,8 +286,8 @@ static ssize_t mode_show(struct device *dev,
 
 	tune = vdd->mdnie.mdnie_tune_state_dsi;
 
-	buffer_pos += snprintf(buf + buffer_pos, 256, "Current Mode: %s\n",
-			mdnie_mode_name[tune->mdnie_mode]);
+	buffer_pos += snprintf(buf + buffer_pos, 256, "%d\n",
+			tune->mdnie_mode);
 
 	DPRINT("%s\n", buf);
 
@@ -431,8 +431,8 @@ static ssize_t outdoor_show(struct device *dev,
 
 	tune = vdd->mdnie.mdnie_tune_state_dsi;
 
-	buffer_pos += snprintf(buf + buffer_pos, 256, "Current outdoor Mode: %s\n",
-			outdoor_name[tune->outdoor]);
+	buffer_pos += snprintf(buf + buffer_pos, 256, "%d\n",
+			tune->outdoor);
 
 	DPRINT("%s\n", buf);
 

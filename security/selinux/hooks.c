@@ -328,7 +328,8 @@ static void inode_free_security(struct inode *inode)
 	 */
 	if (!list_empty_careful(&isec->list)) {
 		spin_lock(&sbsec->isec_lock);
-		list_del_init(&isec->list);
+		if (!list_empty(&isec->list))
+			list_del_init(&isec->list);
 		spin_unlock(&sbsec->isec_lock);
 	}
 }
